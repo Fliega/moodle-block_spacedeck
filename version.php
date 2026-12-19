@@ -26,8 +26,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_spacedeck';
-$plugin->version = 2026121906;
+$plugin->version = 2026121907;
 $plugin->requires = 2024100700;
 $plugin->supported = [405, 503];
-$plugin->maturity = MATURITY_BETA;
-$plugin->release = '0.7.0-beta';
+$plugin->maturity = MATURITY_STABLE;
+$plugin->release = '1.0.0';
