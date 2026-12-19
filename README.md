@@ -8,14 +8,18 @@ SpaceDeck is a Moodle block that gives learners a short daily review of what the
 flashcards from the quiz questions each learner missed, adds the cards teachers write, and schedules every review with
 the FSRS memory model so cards come back just before they would be forgotten.
 
-> **Status: early development (0.1.0, alpha).** This release has the database, permissions, site defaults, the course
-> settings form and the sidebar counters. Card generation, the scheduler, the study player and the teacher deck editor
-> follow in the next releases. Do not install it on a production site yet.
+> **Status: early development (0.2.0, alpha).** This release adds the FSRS-5 scheduler, cards from missed quiz
+> questions, events and the Privacy API. The study player, web services and the teacher deck editor follow in the next
+> releases. Do not install it on a production site yet.
 
 ## Features
 
 - **Four deck modes per course:** quiz mistakes and teacher cards (default), quiz mistakes only, teacher cards only, or
   teacher and learner cards with approval.
+- **Cards from quiz mistakes:** each question a learner scores below the mastery threshold becomes a personal card,
+  held back until the quiz review shows the right answer. Missing the question again refreshes the card.
+- **FSRS-5 scheduling:** every card comes back when the chance of remembering it drops to the target retention. With
+  an exam date, reviews are brought forward so cards are fresh two days before the exam.
 - **Exam lockdown:** pause the deck with one switch or for a date window, so the deck can't be used during a supervised
   exam. Progress is kept.
 - **Course sidebar:** cards due today and new cards for today, an exam countdown, and notes for teachers (deck mode,
@@ -73,15 +77,19 @@ exam date are shown first; exam lockdown and fine tuning are folded away with sa
 | `block_spacedeck_votes` | Learner upvotes on suggested cards |
 | `block_spacedeck_flags` | Problems learners report on a card |
 
-Removing the block from a course deletes that course's cards and the progress learners made on them.
+Removing the block from a course, or deleting the course, deletes that course's cards and the progress learners made
+on them. Deleting a user removes their progress and personal cards.
+
+## Privacy
+
+SpaceDeck implements the Privacy API. Data export includes a learner's cards, memory state, reviews, votes and flags
+in each course. Deletion removes all of it; cards a teacher wrote stay in the course without an author.
 
 ## Roadmap
 
-- Card generation from missed quiz questions, held back until the quiz review shows the right answer
-- FSRS-5 scheduler with exam date compression
 - Study player in the sidebar and a full-screen focus session with keyboard shortcuts
 - Teacher deck editor with CSV, Anki and question bank import, and a class memory report
-- Privacy API, backup and restore, and Moodle App support
+- Backup and restore, and Moodle App support
 
 ## License
 

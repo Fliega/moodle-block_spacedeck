@@ -16,6 +16,8 @@
 
 namespace block_spacedeck\local;
 
+use cache;
+use context_course;
 use stdClass;
 
 /**
@@ -139,6 +141,8 @@ class deck {
         $defaults->freezenow = 0;
         $defaults->freezestart = 0;
         $defaults->freezeend = 0;
+        $defaults->freezenowsince = 0;
+        $defaults->pauseshiftedto = 0;
         return $defaults;
     }
 
@@ -166,6 +170,8 @@ class deck {
         $resolved->freezenow = empty($resolved->freezenow) ? 0 : 1;
         $resolved->freezestart = max(0, (int)$resolved->freezestart);
         $resolved->freezeend = max(0, (int)$resolved->freezeend);
+        $resolved->freezenowsince = $resolved->freezenow ? max(0, (int)$resolved->freezenowsince) : 0;
+        $resolved->pauseshiftedto = max(0, (int)$resolved->pauseshiftedto);
         return $resolved;
     }
 
@@ -256,6 +262,158 @@ class deck {
     }
 
     /**
+     * Resolved configuration of the SpaceDeck block in a course, or null when the course has no SpaceDeck block.
+     *
+     * The returned object also carries blockinstanceid. Answers come from the courseconfig cache, which
+     * {@see purge_course_config()} clears whenever a block is added, saved or removed.
+     *
+     * @param int $courseid Course.
+     * @return stdClass|null
+     */
+    public static function course_config(int $courseid): ?stdClass {
+        global $DB;
+        $cache = cache::make('block_spacedeck', 'courseconfig');
+        $cached = $cache->get($courseid);
+        if ($cached === false) {
+            $context = context_course::instance($courseid, IGNORE_MISSING);
+            $instance = $context ? $DB->get_record(
+                'block_instances',
+                ['blockname' => 'spacedeck', 'parentcontextid' => $context->id],
+                'id, configdata',
+                IGNORE_MULTIPLE
+            ) : false;
+            $cached = (object)[
+                'instanceid' => $instance ? (int)$instance->id : 0,
+                'config' => $instance ? self::unpack_config((string)$instance->configdata) : null,
+            ];
+            $cache->set($courseid, $cached);
+        }
+        if (empty($cached->instanceid)) {
+            return null;
+        }
+        $resolved = self::resolve_config($cached->config);
+        $resolved->blockinstanceid = (int)$cached->instanceid;
+        return $resolved;
+    }
+
+    /**
+     * Forget the cached block configuration of a course.
+     *
+     * @param int $courseid Course.
+     * @return void
+     */
+    public static function purge_course_config(int $courseid): void {
+        cache::make('block_spacedeck', 'courseconfig')->delete($courseid);
+    }
+
+    /**
+     * Block instance configuration from its stored form.
+     *
+     * @param string $configdata Base64 encoded, serialised configuration as kept in block_instances.
+     * @return stdClass|null
+     */
+    public static function unpack_config(string $configdata): ?stdClass {
+        if ($configdata === '') {
+            return null;
+        }
+        $config = unserialize_object(base64_decode($configdata));
+        return $config instanceof stdClass ? $config : null;
+    }
+
+    /**
+     * Save a block instance configuration from code that has no block object, such as a scheduled task.
+     *
+     * @param int $instanceid Block instance.
+     * @param int $courseid Course of the block.
+     * @param stdClass $config Raw configuration to store.
+     * @return void
+     */
+    public static function save_instance_config(int $instanceid, int $courseid, stdClass $config): void {
+        global $DB;
+        $DB->update_record('block_instances', (object)[
+            'id' => $instanceid,
+            'configdata' => base64_encode(serialize($config)),
+            'timemodified' => time(),
+        ]);
+        self::purge_course_config($courseid);
+    }
+
+    /**
+     * Push learners' schedules past the pauses that have ended, so that nothing counts as missed.
+     *
+     * Looks at the pause switch being turned off (between the previous and next settings) and at pause windows of
+     * either settings that have ended. Each pause is applied once, in order, from where the last applied pause
+     * ended. Also records when the pause switch was turned on. Sets freezenowsince and pauseshiftedto on $next.
+     *
+     * @param int $courseid Course.
+     * @param stdClass $previous Resolved settings before the change.
+     * @param stdClass $next Resolved settings after the change. The same object as $previous when nothing changed.
+     * @param int $now Current time.
+     * @return bool Whether $next was changed and needs saving.
+     */
+    public static function settle_pauses(int $courseid, stdClass $previous, stdClass $next, int $now): bool {
+        $before = [(int)$next->freezenowsince, (int)$next->pauseshiftedto];
+        $pauses = [];
+        if ($previous->freezenow && !$next->freezenow && $previous->freezenowsince) {
+            $pauses[] = [(int)$previous->freezenowsince, $now];
+        }
+        foreach ([$previous, $next] as $config) {
+            if ($config->freezestart && $config->freezeend && $config->freezeend <= $now) {
+                $pauses[] = [(int)$config->freezestart, (int)$config->freezeend];
+            }
+        }
+        usort($pauses, fn(array $a, array $b): int => $a[1] <=> $b[1]);
+
+        $shiftedto = (int)$previous->pauseshiftedto;
+        foreach ($pauses as [$start, $end]) {
+            $start = max($start, $shiftedto);
+            if ($end > $start) {
+                self::shift_for_pause($courseid, $start, $end);
+                $shiftedto = $end;
+            }
+        }
+        $next->pauseshiftedto = $shiftedto;
+        if (!$next->freezenow) {
+            $next->freezenowsince = 0;
+        } else if (!$previous->freezenow || !$previous->freezenowsince) {
+            $next->freezenowsince = $now;
+        } else {
+            $next->freezenowsince = (int)$previous->freezenowsince;
+        }
+        return $before !== [(int)$next->freezenowsince, (int)$next->pauseshiftedto];
+    }
+
+    /**
+     * Move the last review and next review of every card studied before a pause by the length of the pause.
+     *
+     * Moving both keeps the time between them, so recall estimates ignore the days the deck was paused.
+     *
+     * @param int $courseid Course.
+     * @param int $start Pause start.
+     * @param int $end Pause end.
+     * @return void
+     */
+    public static function shift_for_pause(int $courseid, int $start, int $end): void {
+        global $DB;
+        $length = $end - $start;
+        if ($length <= 0) {
+            return;
+        }
+        $sql = "UPDATE {block_spacedeck_state}
+                   SET lastreview = lastreview + :shiftreview,
+                       nextdue = nextdue + :shiftdue
+                 WHERE lastreview > 0
+                   AND lastreview < :pausestart
+                   AND cardid IN (SELECT id FROM {block_spacedeck_cards} WHERE courseid = :courseid)";
+        $DB->execute($sql, [
+            'shiftreview' => $length,
+            'shiftdue' => $length,
+            'pausestart' => $start,
+            'courseid' => $courseid,
+        ]);
+    }
+
+    /**
      * Delete every card of a course together with learner states, logs, votes and flags.
      *
      * @param int $courseid Course.
@@ -264,13 +422,64 @@ class deck {
     public static function delete_course_cards(int $courseid): void {
         global $DB;
         $transaction = $DB->start_delegated_transaction();
-        $select = 'cardid IN (SELECT id FROM {block_spacedeck_cards} WHERE courseid = :courseid)';
-        $params = ['courseid' => $courseid];
-        foreach (['block_spacedeck_state', 'block_spacedeck_votes', 'block_spacedeck_flags'] as $table) {
+        self::delete_cards_where('courseid = :courseid', ['courseid' => $courseid]);
+        $DB->delete_records('block_spacedeck_logs', ['courseid' => $courseid]);
+        $transaction->allow_commit();
+        self::purge_course_config($courseid);
+    }
+
+    /**
+     * Delete the cards matching a condition, with every state, log, vote and flag attached to them.
+     *
+     * @param string $where Condition on block_spacedeck_cards, without table alias.
+     * @param array $params Named parameters of the condition.
+     * @return void
+     */
+    public static function delete_cards_where(string $where, array $params): void {
+        global $DB;
+        $select = "cardid IN (SELECT id FROM {block_spacedeck_cards} WHERE $where)";
+        foreach (['block_spacedeck_state', 'block_spacedeck_logs', 'block_spacedeck_votes', 'block_spacedeck_flags'] as $table) {
             $DB->delete_records_select($table, $select, $params);
         }
-        $DB->delete_records('block_spacedeck_logs', $params);
-        $DB->delete_records('block_spacedeck_cards', $params);
+        $DB->delete_records_select('block_spacedeck_cards', $where, $params);
+    }
+
+    /**
+     * Delete what one learner stored, in one course or everywhere.
+     *
+     * Removes the learner's memory states, review logs, votes and flags, the personal cards built from their quiz
+     * mistakes and the cards they suggested. Cards they wrote as a teacher stay in the course without an author.
+     *
+     * @param int $userid Learner.
+     * @param int|null $courseid Course, or null for every course.
+     * @return void
+     */
+    public static function delete_user_data(int $userid, ?int $courseid = null): void {
+        global $DB;
+        $incourse = $courseid === null ? '' : ' AND courseid = :courseid';
+        $cardincourse = $courseid === null ? '' :
+            ' AND cardid IN (SELECT id FROM {block_spacedeck_cards} WHERE courseid = :courseid)';
+        $params = ['userid' => $userid, 'courseid' => (int)$courseid];
+
+        $transaction = $DB->start_delegated_transaction();
+        $votedcards = $DB->get_fieldset_select('block_spacedeck_votes', 'cardid', 'userid = :userid' . $cardincourse, $params);
+        foreach (['block_spacedeck_state', 'block_spacedeck_votes', 'block_spacedeck_flags'] as $table) {
+            $DB->delete_records_select($table, 'userid = :userid' . $cardincourse, $params);
+        }
+        $DB->delete_records_select('block_spacedeck_logs', 'userid = :userid' . $incourse, $params);
+
+        $own = '(ownerid = :owner OR (source = :student AND creatorid = :creator))' . $incourse;
+        self::delete_cards_where($own, $params + ['owner' => $userid, 'student' => self::SOURCE_STUDENT, 'creator' => $userid]);
+        $DB->set_field_select('block_spacedeck_cards', 'creatorid', 0, 'creatorid = :userid' . $incourse, $params);
+
+        foreach (array_unique(array_map('intval', $votedcards)) as $cardid) {
+            $DB->set_field(
+                'block_spacedeck_cards',
+                'votes',
+                $DB->count_records('block_spacedeck_votes', ['cardid' => $cardid]),
+                ['id' => $cardid]
+            );
+        }
         $transaction->allow_commit();
     }
 
