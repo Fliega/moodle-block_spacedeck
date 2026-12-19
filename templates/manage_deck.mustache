@@ -1,0 +1,274 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_spacedeck/manage_deck
+
+    Deck management page: shared cards with moderation, learner reports, import from text and the class memory report.
+
+    Context variables required for this template:
+    * courseid - Course.
+    * tabs - Tabs (key, label, url, active, badge).
+    * mode - Deck mode name.
+    * frozen - Whether the deck is paused.
+    * sesskey, actionurl - Target of the moderation forms.
+    * iscards, isreports, isimport, ismemory - Current tab.
+    * Cards tab: filters, cards, hascards, pagingbar, returnurl, addurl, personalcards, pendinghelp, promotevotes.
+    * Reports tab: reports, hasreports, returnurl.
+    * Import tab: maxcards, maxsize, listurl.
+    * Memory tab: topics, hastopics, legend, minlearners.
+
+    Example context (json):
+    {
+        "courseid": 2,
+        "tabs": [
+            {"key": "cards", "label": "Cards", "url": "#", "active": true, "badge": 2},
+            {"key": "reports", "label": "Reports", "url": "#", "active": false, "badge": 1},
+            {"key": "import", "label": "Import", "url": "#", "active": false, "badge": 0},
+            {"key": "memory", "label": "Class memory", "url": "#", "active": false, "badge": 0}
+        ],
+        "mode": "Teacher and learner cards",
+        "frozen": false,
+        "sesskey": "abc123",
+        "actionurl": "https://example.com/blocks/spacedeck/manage_deck.php?courseid=2",
+        "iscards": true,
+        "isreports": false,
+        "isimport": false,
+        "ismemory": false,
+        "filters": [
+            {"label": "All", "count": 3, "url": "#", "active": true},
+            {"label": "Waiting", "count": 1, "url": "#", "active": false}
+        ],
+        "cards": [
+            {
+                "id": 7, "front": "Mitochondria", "back": "Powerhouse of the cell", "tags": ["Biology"],
+                "section": "Topic 1", "source": "Learner", "statuslabel": "Waiting", "statustone": "warning",
+                "votes": 2, "isstudent": true, "openflags": 1, "canapprove": true, "canhide": true, "canshow": false,
+                "editurl": "#", "created": "19/12/26"
+            }
+        ],
+        "hascards": true,
+        "pagingbar": "",
+        "returnurl": "/blocks/spacedeck/manage_deck.php?courseid=2",
+        "addurl": "#",
+        "personalcards": 14,
+        "pendinghelp": false,
+        "promotevotes": 3
+    }
+}}
+<div class="block-spacedeck-manage" data-region="spacedeck-manage" data-courseid="{{courseid}}">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <span class="badge text-bg-secondary">{{#str}} modeinuse, block_spacedeck, {{mode}} {{/str}}</span>
+        {{#frozen}}<span class="badge text-bg-info">{{#str}} frozenteacher, block_spacedeck {{/str}}</span>{{/frozen}}
+    </div>
+    <ul class="nav nav-tabs mb-3">
+        {{#tabs}}
+            <li class="nav-item">
+                <a class="nav-link{{#active}} active{{/active}}" href="{{url}}"{{#active}} aria-current="page"{{/active}}>
+                    {{label}}
+                    {{#badge}}<span class="badge text-bg-warning ms-1">{{badge}}</span>{{/badge}}
+                </a>
+            </li>
+        {{/tabs}}
+    </ul>
+
+    {{#iscards}}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="nav nav-pills small" role="navigation" aria-label="{{#str}} filterstatus, block_spacedeck {{/str}}">
+                {{#filters}}
+                    <a class="nav-link py-1 px-2{{#active}} active{{/active}}" href="{{url}}"{{#active}} aria-current="page"{{/active}}>
+                        {{label}} <span class="small">({{count}})</span>
+                    </a>
+                {{/filters}}
+            </div>
+            <a class="btn btn-primary btn-sm" href="{{addurl}}">{{#str}} addcard, block_spacedeck {{/str}}</a>
+        </div>
+        {{#pendinghelp}}
+            <p class="small text-body-secondary">
+                {{#promotevotes}}{{#str}} pendinghelpvotes, block_spacedeck, {{promotevotes}} {{/str}}{{/promotevotes}}
+                {{^promotevotes}}{{#str}} pendinghelp, block_spacedeck {{/str}}{{/promotevotes}}
+            </p>
+        {{/pendinghelp}}
+        {{#hascards}}
+            <div class="table-responsive">
+                <table class="table table-sm align-middle block-spacedeck-cardtable">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{#str}} cardfront, block_spacedeck {{/str}}</th>
+                            <th scope="col">{{#str}} cardback, block_spacedeck {{/str}}</th>
+                            <th scope="col">{{#str}} cardtopic, block_spacedeck {{/str}}</th>
+                            <th scope="col">{{#str}} cardstatus, block_spacedeck {{/str}}</th>
+                            <th scope="col"><span class="visually-hidden">{{#str}} actions, core {{/str}}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#cards}}
+                            <tr data-cardid="{{id}}">
+                                <td>{{front}}</td>
+                                <td class="text-body-secondary">{{back}}</td>
+                                <td class="small">
+                                    {{#tags}}<span class="badge bg-body-secondary text-body border me-1">{{.}}</span>{{/tags}}
+                                    {{#section}}<div class="text-body-secondary">{{section}}</div>{{/section}}
+                                </td>
+                                <td class="small text-nowrap">
+                                    <span class="badge text-bg-{{statustone}}">{{statuslabel}}</span>
+                                    <div class="text-body-secondary">{{source}} · {{created}}</div>
+                                    {{#isstudent}}<div class="text-body-secondary">{{#str}} votes, block_spacedeck, {{votes}} {{/str}}</div>{{/isstudent}}
+                                    {{#openflags}}<div class="text-danger">{{#str}} openreports, block_spacedeck, {{openflags}} {{/str}}</div>{{/openflags}}
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <form method="post" action="{{actionurl}}" class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                        <input type="hidden" name="cardid" value="{{id}}">
+                                        <input type="hidden" name="returnurl" value="{{returnurl}}">
+                                        {{#canapprove}}
+                                            <button type="submit" name="action" value="approve" class="btn btn-success btn-sm">{{#str}} approve, block_spacedeck {{/str}}</button>
+                                        {{/canapprove}}
+                                        <a class="btn btn-outline-secondary btn-sm" href="{{editurl}}">{{#str}} edit, core {{/str}}</a>
+                                        {{#canhide}}
+                                            <button type="submit" name="action" value="hide" class="btn btn-outline-secondary btn-sm">{{#str}} hide, core {{/str}}</button>
+                                        {{/canhide}}
+                                        {{#canshow}}
+                                            <button type="submit" name="action" value="show" class="btn btn-outline-secondary btn-sm">{{#str}} show, core {{/str}}</button>
+                                        {{/canshow}}
+                                        <button type="submit" name="action" value="delete" class="btn btn-outline-danger btn-sm" data-confirm="delete">{{#str}} delete, core {{/str}}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {{/cards}}
+                    </tbody>
+                </table>
+            </div>
+            {{{pagingbar}}}
+        {{/hascards}}
+        {{^hascards}}
+            <p class="text-body-secondary">{{#str}} nocards, block_spacedeck {{/str}}</p>
+        {{/hascards}}
+        {{#personalcards}}
+            <p class="small text-body-secondary mt-3">{{#str}} personalcards, block_spacedeck, {{personalcards}} {{/str}}</p>
+        {{/personalcards}}
+    {{/iscards}}
+
+    {{#isreports}}
+        {{#hasreports}}
+            <ul class="list-group">
+                {{#reports}}
+                    <li class="list-group-item bg-body">
+                        <div class="d-flex flex-wrap justify-content-between gap-2">
+                            <div>
+                                <div class="fw-semibold">{{front}}</div>
+                                <div class="small">
+                                    <span class="badge text-bg-danger">{{reason}}</span>
+                                    <a href="{{reporterurl}}">{{reporter}}</a> · <span class="text-body-secondary">{{time}}</span>
+                                    {{#ispersonal}}<span class="text-body-secondary"> · {{#str}} personalcard, block_spacedeck {{/str}}</span>{{/ispersonal}}
+                                </div>
+                                {{#hasdetails}}<blockquote class="small mb-0 mt-1 ps-2 border-start">{{details}}</blockquote>{{/hasdetails}}
+                            </div>
+                            <form method="post" action="{{actionurl}}" class="d-flex flex-wrap gap-1 align-items-start">
+                                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                <input type="hidden" name="cardid" value="{{cardid}}">
+                                <input type="hidden" name="returnurl" value="{{returnurl}}">
+                                <button type="submit" name="action" value="resolve" class="btn btn-primary btn-sm">{{#str}} resolve, block_spacedeck {{/str}}</button>
+                                {{#editurl}}<a class="btn btn-outline-secondary btn-sm" href="{{editurl}}">{{#str}} edit, core {{/str}}</a>{{/editurl}}
+                                {{#canhide}}
+                                    <button type="submit" name="action" value="hide" class="btn btn-outline-secondary btn-sm">{{#str}} hide, core {{/str}}</button>
+                                {{/canhide}}
+                            </form>
+                        </div>
+                    </li>
+                {{/reports}}
+            </ul>
+        {{/hasreports}}
+        {{^hasreports}}
+            <p class="text-body-secondary">{{#str}} noreports, block_spacedeck {{/str}}</p>
+        {{/hasreports}}
+    {{/isreports}}
+
+    {{#isimport}}
+        <form class="block-spacedeck-import" data-region="import-form" novalidate>
+            <p class="text-body-secondary">{{#str}} importhelp, block_spacedeck, {"max": {{maxcards}}, "size": "{{maxsize}}"} {{/str}}</p>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="{{uniqid}}-file">{{#str}} importfile, block_spacedeck {{/str}}</label>
+                    <input type="file" class="form-control" id="{{uniqid}}-file" name="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="{{uniqid}}-format">{{#str}} importformat, block_spacedeck {{/str}}</label>
+                    <select class="form-select" id="{{uniqid}}-format" name="format">
+                        <option value="csv">{{#str}} format_csv, block_spacedeck {{/str}}</option>
+                        <option value="tsv">{{#str}} format_tsv, block_spacedeck {{/str}}</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="{{uniqid}}-content">{{#str}} importtext, block_spacedeck {{/str}}</label>
+                <textarea class="form-control font-monospace" id="{{uniqid}}-content" name="content" rows="10" placeholder="{{#str}} importplaceholder, block_spacedeck {{/str}}"></textarea>
+                <div class="invalid-feedback">{{#str}} importempty, block_spacedeck {{/str}}</div>
+            </div>
+            <button type="submit" class="btn btn-primary">{{#str}} importcards, block_spacedeck {{/str}}</button>
+            <div class="mt-3" data-region="import-result" aria-live="polite"></div>
+            <a class="btn btn-outline-secondary btn-sm mt-2" href="{{listurl}}" data-region="import-list" hidden>{{#str}} viewcards, block_spacedeck {{/str}}</a>
+        </form>
+    {{/isimport}}
+
+    {{#ismemory}}
+        <p class="text-body-secondary">{{#str}} memoryhelp, block_spacedeck, {{minlearners}} {{/str}}</p>
+        {{#hastopics}}
+            <div class="table-responsive">
+                <table class="table table-sm align-middle block-spacedeck-heatmap">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{#str}} cardtopic, block_spacedeck {{/str}}</th>
+                            <th scope="col" class="text-end">{{#str}} memory_stability, block_spacedeck {{/str}}</th>
+                            <th scope="col" class="text-end">{{#str}} memory_lapserate, block_spacedeck {{/str}}</th>
+                            <th scope="col" class="text-end">{{#str}} memory_cards, block_spacedeck {{/str}}</th>
+                            <th scope="col" class="text-end">{{#str}} memory_learners, block_spacedeck {{/str}}</th>
+                            <th scope="col" class="text-end">{{#str}} memory_reviews, block_spacedeck {{/str}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#topics}}
+                            <tr>
+                                <th scope="row">
+                                    <span class="block-spacedeck-heat block-spacedeck-heat-{{level}}" aria-hidden="true"></span>
+                                    {{name}}
+                                </th>
+                                <td class="text-end">{{#str}} memory_days, block_spacedeck, {{stability}} {{/str}}</td>
+                                <td class="text-end">{{#str}} percents, core, {{lapserate}} {{/str}}</td>
+                                <td class="text-end">{{cards}}</td>
+                                <td class="text-end">{{learners}}</td>
+                                <td class="text-end">{{reviews}}</td>
+                            </tr>
+                        {{/topics}}
+                    </tbody>
+                </table>
+            </div>
+            <ul class="list-inline small text-body-secondary">
+                {{#legend}}
+                    <li class="list-inline-item"><span class="block-spacedeck-heat block-spacedeck-heat-{{level}}" aria-hidden="true"></span> {{label}}</li>
+                {{/legend}}
+            </ul>
+        {{/hastopics}}
+        {{^hastopics}}
+            <p class="text-body-secondary">{{#str}} nomemorydata, block_spacedeck {{/str}}</p>
+        {{/hastopics}}
+    {{/ismemory}}
+</div>
+{{#js}}
+    require(['block_spacedeck/deck_manager'], function(manager) {
+        manager.init({{courseid}});
+    });
+{{/js}}

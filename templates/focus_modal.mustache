@@ -1,0 +1,56 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_spacedeck/focus_modal
+
+    Body of the focus session modal: optional section filter, the player with keyboard shortcuts and the list of
+    shortcuts. Rendered into a template element of the widget and opened by block_spacedeck/deck_player.
+
+    Context variables required for this template:
+    * sections - Course sections (id, name) to filter by.
+    * hassections - Whether to show the section filter.
+    * player - Data of the player, with keyboard shortcuts on.
+
+    Example context (json):
+    {
+        "sections": [{"id": 10, "name": "General"}, {"id": 11, "name": "Topic 1"}],
+        "hassections": true,
+        "player": {"courseid": 2, "limit": 20, "keyboard": true, "showcourse": false, "idprefix": "focus"}
+    }
+}}
+<div class="block-spacedeck-focus" data-region="focus">
+    {{#hassections}}
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <label class="form-label mb-0 small text-nowrap" for="{{uniqid}}-section">{{#str}} studyonly, block_spacedeck {{/str}}</label>
+            <select class="form-select form-select-sm" id="{{uniqid}}-section" data-region="section-filter">
+                <option value="0">{{#str}} allsections, block_spacedeck {{/str}}</option>
+                {{#sections}}
+                    <option value="{{id}}">{{name}}</option>
+                {{/sections}}
+            </select>
+        </div>
+    {{/hassections}}
+    {{#player}}{{> block_spacedeck/player }}{{/player}}
+    <details class="small text-body-secondary mt-3 d-none d-md-block">
+        <summary>{{#str}} shortcuts, block_spacedeck {{/str}}</summary>
+        <ul class="list-unstyled mb-0 mt-2">
+            <li><kbd>{{#str}} key_space, block_spacedeck {{/str}}</kbd> / <kbd>{{#str}} key_enter, block_spacedeck {{/str}}</kbd> {{#str}} shortcut_flip, block_spacedeck {{/str}}</li>
+            <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> {{#str}} shortcut_rate, block_spacedeck {{/str}}</li>
+            <li><kbd>E</kbd> {{#str}} shortcut_flag, block_spacedeck {{/str}}</li>
+        </ul>
+    </details>
+</div>

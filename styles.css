@@ -1,0 +1,131 @@
+/* SpaceDeck block. Colours come from Bootstrap tokens so light and dark themes both work. */
+
+.block-spacedeck .block-spacedeck-counters .col {
+    min-width: 0;
+}
+
+.block-spacedeck .block-spacedeck-readiness .progress {
+    height: .5rem;
+}
+
+.block-spacedeck .block-spacedeck-streak {
+    border-inline-start: 3px solid var(--bs-border-color);
+    padding-inline-start: .5rem;
+    color: var(--bs-secondary-color);
+}
+
+.block-spacedeck .block-spacedeck-streak.is-today {
+    border-inline-start-color: var(--bs-warning);
+    color: var(--bs-body-color);
+}
+
+/* Card: both faces share one grid cell, so the card takes the height of the taller side. */
+.block-spacedeck-card {
+    display: grid;
+    transform: perspective(1200px) rotateY(0deg);
+    transform-style: preserve-3d;
+    transition: transform .4s ease;
+    outline: none;
+}
+
+.block-spacedeck-card:focus-visible {
+    box-shadow: 0 0 0 .25rem rgba(var(--bs-primary-rgb), .35);
+    border-radius: var(--bs-border-radius);
+}
+
+.block-spacedeck-card > .block-spacedeck-face {
+    grid-area: 1 / 1;
+    min-height: 6rem;
+    padding: 1rem;
+    overflow-wrap: anywhere;
+    backface-visibility: hidden;
+    color: var(--bs-body-color);
+}
+
+.block-spacedeck-card > .block-spacedeck-face img,
+.block-spacedeck-card > .block-spacedeck-face video {
+    max-width: 100%;
+    height: auto;
+}
+
+.block-spacedeck-card > .block-spacedeck-back {
+    transform: rotateY(180deg);
+}
+
+.block-spacedeck-card.is-flipped {
+    transform: perspective(1200px) rotateY(180deg);
+}
+
+.block-spacedeck-ratings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+}
+
+.block-spacedeck-ratings[hidden] {
+    display: none;
+}
+
+.block-spacedeck-ratings .btn {
+    line-height: 1.2;
+    padding: .4rem .25rem;
+}
+
+.block-spacedeck-modal .block-spacedeck-ratings {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.block-spacedeck-modal .block-spacedeck-card > .block-spacedeck-face {
+    min-height: 14rem;
+    font-size: 1.15rem;
+    padding: 1.5rem;
+}
+
+.block-spacedeck-player kbd {
+    font-size: .7rem;
+    background-color: var(--bs-secondary-bg);
+    color: var(--bs-body-color);
+    border: 1px solid var(--bs-border-color);
+}
+
+/* Class memory heat: level 0 is forgotten within a day, level 4 lasts more than two months. */
+.block-spacedeck-heat {
+    display: inline-block;
+    width: .85rem;
+    height: .85rem;
+    border-radius: .2rem;
+    vertical-align: -.1rem;
+    margin-inline-end: .35rem;
+    border: 1px solid var(--bs-border-color);
+}
+
+.block-spacedeck-heat-0 {
+    background-color: var(--bs-danger);
+}
+
+.block-spacedeck-heat-1 {
+    background-color: var(--bs-danger-border-subtle);
+}
+
+.block-spacedeck-heat-2 {
+    background-color: var(--bs-warning);
+}
+
+.block-spacedeck-heat-3 {
+    background-color: var(--bs-success-border-subtle);
+}
+
+.block-spacedeck-heat-4 {
+    background-color: var(--bs-success);
+}
+
+.block-spacedeck-cardtable td {
+    max-width: 22rem;
+    overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .block-spacedeck-card {
+        transition: none;
+    }
+}

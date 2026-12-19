@@ -2,6 +2,23 @@
 
 All notable changes to SpaceDeck are listed here.
 
+## 0.4.0
+
+Study player, deck page and Moodle App.
+
+- Sidebar widget with due and new counters, exam readiness, study streak and exam countdown. Learners review up to
+  five cards in the sidebar; cards load only when they start.
+- Focus session in a full-screen modal with a section filter and keyboard shortcuts (Space or Enter, 1 to 4, E).
+  Rating buttons show the next interval of each rating. Card text runs through the Moodle filters, so maths renders.
+- Learners report a problem with a card from the player, and suggest cards from the sidebar in decks that take
+  learner cards.
+- Deck page for teachers: add and edit cards with the editor, approve, hide, show and delete cards, close learner
+  reports, and import CSV or Anki text from a file or pasted text.
+- Class memory report: topics ranked by mean memory stability and how often learned cards are forgotten, leaving out
+  topics studied by fewer than three learners.
+- Moodle App: a swipeable card deck in the block.
+- Events for updated and deleted cards.
+
 ## 0.3.0
 
 Web services and backup.
