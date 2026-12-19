@@ -51,18 +51,21 @@ the FSRS memory model so cards come back just before they would be forgotten.
   A suggestion joins the deck when a teacher approves it or when it reaches the site's vote threshold.
 - **Backup and restore:** the deck travels with course backups, imports and duplicates; learner progress comes along
   when user data is included.
-- **Light and dark mode:** uses Bootstrap 5.3 colour tokens only.
+- **Light and dark mode:** uses Bootstrap 5.3 colour tokens only, and follows the Moodle 5.3 colour mode.
 - **Works offline:** no external services, CDNs or tracking.
 
 ## Screenshots
 
-| Review in the sidebar | Focus session |
-| --- | --- |
-| ![A card with its answer shown in the sidebar and the four rating buttons with their next intervals](docs/screenshots/inline-review.png) | ![The focus session modal with a section filter, the answer side of a card and keyboard hints on the rating buttons](docs/screenshots/focus-session.png) |
+Every screen follows the Moodle colour mode. Light mode on the left, dark mode on the right.
 
-| Deck page | Class memory |
+| Light | Dark |
 | --- | --- |
-| ![The deck page listing cards with their topic, status and approve, edit, hide and delete buttons](docs/screenshots/deck-page.png) | ![The class memory report ranking topics by how fast the class forgets them](docs/screenshots/class-memory.png) |
+| ![The sidebar block with due and new cards, exam readiness, exam countdown and study streak](docs/screenshots/widget.png) | ![The sidebar block in dark mode](docs/screenshots/widget-dark.png) |
+| ![A card with its answer shown in the sidebar and the four rating buttons with their next intervals](docs/screenshots/inline-review.png) | ![Reviewing a card in the sidebar in dark mode](docs/screenshots/inline-review-dark.png) |
+| ![The focus session filtered to the Energy tag, with the answer side of a card and keyboard hints on the rating buttons](docs/screenshots/focus-session.png) | ![The focus session in dark mode](docs/screenshots/focus-session-dark.png) |
+| ![The deck page listing cards with their topic, status and approve, edit, hide and delete buttons](docs/screenshots/deck-page.png) | ![The deck page in dark mode](docs/screenshots/deck-page-dark.png) |
+| ![The import tab with a question bank category to turn into cards, and the file and pasted text import below](docs/screenshots/import.png) | ![The import tab in dark mode](docs/screenshots/import-dark.png) |
+| ![The class memory report ranking topics by how fast the class forgets them](docs/screenshots/class-memory.png) | ![The class memory report in dark mode](docs/screenshots/class-memory-dark.png) |
 
 <p align="center"><img src="docs/screenshots/moodle-app.svg" width="300" alt="Mockup of the block in the Moodle App: a card with swipe hints and the four rating buttons"></p>
 
@@ -158,20 +161,24 @@ in each course. Deletion removes all of it; cards a teacher wrote stay in the co
 
 ## Roadmap
 
-- Dark mode screenshots
+- Fit the FSRS weights to each course from its own review log
+- Copy the pictures of personal quiz cards, so they survive a restore to another site
+- A Report Builder source for card and review data
 
 ## Running the tests
 
-SpaceDeck ships PHPUnit tests (`tests/`) and Behat features (`tests/behat/`) for the sidebar block, the focus session
-keyboard shortcuts, learner reports and suggestions, and every tab of the deck page. From the Moodle root:
+SpaceDeck ships PHPUnit tests (`tests/`) and Behat features (`tests/behat/`) for the sidebar block, the Dashboard,
+the focus session keyboard shortcuts and filters, learner reports and suggestions, and every tab of the deck page,
+including the question bank and Moodle XML import. From the Moodle root:
 
 ```bash
 vendor/bin/phpunit --testsuite block_spacedeck_testsuite
 vendor/bin/behat --config <behat dataroot>/behatrun/behat/behat.yml --tags @block_spacedeck
 ```
 
-Behat scenarios can create decks and cards with `the following "block_spacedeck > decks" exist` and
-`the following "block_spacedeck > cards" exist`, and open the deck page with
+Behat scenarios can create decks, cards and learner memory states with `the following "block_spacedeck > decks"
+exist`, `the following "block_spacedeck > cards" exist` and `the following "block_spacedeck > memory states" exist`
+(card front, user and `nextdue`, which takes `##yesterday##` style dates), and open the deck page with
 `I am on the "<course>" "block_spacedeck > Manage deck" page` (also `Reports`, `Import` and `Class memory`).
 
 ## License

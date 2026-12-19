@@ -42,6 +42,12 @@ class behat_block_spacedeck_generator extends behat_generator_base {
                 'required' => ['course', 'fronthtml', 'backhtml'],
                 'switchids' => ['course' => 'courseid', 'creator' => 'creatorid', 'owner' => 'ownerid'],
             ],
+            'memory states' => [
+                'singular' => 'memory state',
+                'datagenerator' => 'memory_state',
+                'required' => ['card', 'user', 'nextdue'],
+                'switchids' => ['card' => 'cardid', 'user' => 'userid'],
+            ],
         ];
     }
 
@@ -88,5 +94,17 @@ class behat_block_spacedeck_generator extends behat_generator_base {
      */
     protected function get_owner_id(string $username): int {
         return $this->get_user_id($username);
+    }
+
+    /**
+     * Resolve a card by the text of its prompt side.
+     *
+     * @param string $fronthtml Prompt side as stored.
+     * @return int
+     */
+    protected function get_card_id(string $fronthtml): int {
+        global $DB;
+        $select = $DB->sql_compare_text('fronthtml') . ' = ' . $DB->sql_compare_text(':front');
+        return (int)$DB->get_field_select('block_spacedeck_cards', 'id', $select, ['front' => $fronthtml], MUST_EXIST);
     }
 }

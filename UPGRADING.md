@@ -2,6 +2,11 @@
 
 Notes for developers and site administrators moving between versions of SpaceDeck.
 
+## Unreleased
+
+- New Behat generator entity `block_spacedeck > memory states` (columns `card`, `user`, `nextdue`, optional
+  `lastreview`).
+
 ## 0.7.0-beta
 
 - No database changes.
