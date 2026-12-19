@@ -130,7 +130,11 @@ class block_widget implements renderable, templatable {
             'examdays' => $config->examdate > $this->now ? (int)ceil(($config->examdate - $this->now) / DAYSECS) : 0,
             'cansuggest' => in_array(deck::SOURCE_STUDENT, deck::sources_for_mode($config->deckmode), true)
                 && has_capability('block/spacedeck:submitcards', $context),
-            'focus' => $this->focus_data(insights::section_names($this->courseid)),
+            'focus' => $this->focus_data(
+                insights::section_names($this->courseid),
+                deck::study_tags($this->userid, $this->courseid, $config),
+                $context
+            ),
         ];
         $data['player'] = $this->player_data(self::INLINE_LIMIT, false);
         return $data;
@@ -250,16 +254,28 @@ class block_widget implements renderable, templatable {
      * Data of the focus session, rendered into a template element and opened in a modal.
      *
      * @param string[] $sections Section names keyed by id, empty on the Dashboard.
+     * @param string[] $tags Tags of the cards the learner can study, empty on the Dashboard.
+     * @param context_course|null $context Course context, null on the Dashboard.
      * @return array
      */
-    private function focus_data(array $sections): array {
+    private function focus_data(array $sections, array $tags = [], ?context_course $context = null): array {
         $options = [];
         foreach ($sections as $id => $name) {
             $options[] = ['id' => $id, 'name' => $name];
         }
+        $tagoptions = [];
+        foreach ($tags as $tag) {
+            $tagoptions[] = [
+                'value' => $tag,
+                'name' => format_string($tag, true, ['context' => $context, 'escape' => false]),
+            ];
+        }
         return [
             'sections' => $options,
             'hassections' => count($options) > 1,
+            'tags' => $tagoptions,
+            'hastags' => (bool)$tagoptions,
+            'hasfilters' => count($options) > 1 || $tagoptions !== [],
             'player' => $this->player_data(self::FOCUS_LIMIT, true),
         ];
     }

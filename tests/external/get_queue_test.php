@@ -41,10 +41,11 @@ final class get_queue_test extends \advanced_testcase {
      * @param int $courseid Course, or 0.
      * @param int $sectionid Section filter.
      * @param int $limit Most cards.
+     * @param string $tag Tag filter.
      * @return array
      */
-    private function call(int $courseid, int $sectionid = 0, int $limit = 20): array {
-        $result = get_queue::execute($courseid, $sectionid, $limit);
+    private function call(int $courseid, int $sectionid = 0, int $limit = 20, string $tag = ''): array {
+        $result = get_queue::execute($courseid, $sectionid, $limit, $tag);
         return external_api::clean_returnvalue(get_queue::execute_returns(), $result);
     }
 
@@ -98,6 +99,52 @@ final class get_queue_test extends \advanced_testcase {
         $limited = $this->call((int)$course->id, 0, 1);
         $this->assertSame([$earlyduecard->id], array_column($limited['cards'], 'id'));
         $this->assertSame(2, $limited['duecount']);
+    }
+
+    /**
+     * The tag filter keeps due and new cards with the tag, ignoring case and never matching part of a tag; it combines
+     * with the section filter. The deck offers the tags of the cards the learner can study.
+     *
+     * @return void
+     */
+    public function test_tag_filter(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        /** @var \block_spacedeck_generator $deckgen */
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course(['numsections' => 2]);
+        $learner = $generator->create_and_enrol($course, 'student');
+        $other = $generator->create_and_enrol($course, 'student');
+        $deckgen->create_course_deck((int)$course->id, ['deckmode' => deck::MODE_HYBRID]);
+        $section1 = (int)$DB->get_field('course_sections', 'id', ['course' => $course->id, 'section' => 1]);
+        $now = time();
+
+        $due = $deckgen->create_card(['courseid' => $course->id, 'tags' => 'Cells,Biology', 'sectionid' => $section1]);
+        $deckgen->create_state($due->id, (int)$learner->id, $now - HOURSECS);
+        $new = $deckgen->create_card(['courseid' => $course->id, 'tags' => 'cells']);
+        $deckgen->create_card(['courseid' => $course->id, 'tags' => 'Cellsalts']);
+        $deckgen->create_card(['courseid' => $course->id, 'tags' => 'Genetics']);
+        $deckgen->create_card(['courseid' => $course->id, 'tags' => 'Hidden', 'status' => deck::STATUS_HIDDEN]);
+        $deckgen->create_card(['courseid' => $course->id, 'tags' => 'Theirs', 'source' => deck::SOURCE_QUIZ,
+            'ownerid' => $other->id, 'creatorid' => 0]);
+        $deckgen->create_card(['courseid' => $course->id, 'tags' => 'Mine', 'source' => deck::SOURCE_QUIZ,
+            'ownerid' => $learner->id, 'creatorid' => 0]);
+
+        $this->setUser($learner);
+        $result = $this->call((int)$course->id, 0, 20, 'CELLS');
+        $this->assertSame([$due->id, $new->id], array_column($result['cards'], 'id'));
+        $this->assertSame(1, $result['duecount']);
+        $this->assertSame(1, $result['newcount']);
+
+        $this->assertSame([$due->id], array_column($this->call((int)$course->id, $section1, 20, 'cells')['cards'], 'id'));
+        $this->assertSame([], $this->call((int)$course->id, 0, 20, 'cell')['cards']);
+
+        $config = deck::course_config((int)$course->id);
+        $this->assertSame(
+            ['Biology', 'Cells', 'Cellsalts', 'Genetics', 'Mine'],
+            deck::study_tags((int)$learner->id, (int)$course->id, $config)
+        );
     }
 
     /**

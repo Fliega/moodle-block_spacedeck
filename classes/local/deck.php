@@ -75,6 +75,9 @@ class deck {
     /** @var int Largest number of new cards a day that can be configured. */
     public const NEW_PER_DAY_MAX = 100;
 
+    /** @var int Most tags offered in the tag filter of the focus session. */
+    public const MAX_FILTER_TAGS = 100;
+
     /**
      * Deck modes with their display names.
      *
@@ -204,6 +207,39 @@ class deck {
      */
     public static function split_tags(string $tags): array {
         return array_values(array_filter(array_map('trim', explode(',', $tags)), fn(string $tag): bool => $tag !== ''));
+    }
+
+    /**
+     * Tags of the cards a learner can study in a course, for the tag filter of the focus session.
+     *
+     * @param int $userid Learner.
+     * @param int $courseid Course.
+     * @param stdClass $config Resolved deck settings of the course.
+     * @return string[] Tags in alphabetical order, each once whatever its case (the spelling that sorts first wins),
+     *     at most MAX_FILTER_TAGS.
+     */
+    public static function study_tags(int $userid, int $courseid, stdClass $config): array {
+        global $DB;
+        [$sourcesql, $params] = self::sources_sql([$courseid => $config]);
+        $lists = $DB->get_fieldset_sql(
+            "SELECT DISTINCT c.tags
+               FROM {block_spacedeck_cards} c
+              WHERE c.status = :active
+                AND $sourcesql
+                AND (c.ownerid IS NULL OR c.ownerid = :owner)
+                AND c.tags IS NOT NULL
+                AND c.tags <> ''",
+            $params + ['active' => self::STATUS_ACTIVE, 'owner' => $userid]
+        );
+        sort($lists, SORT_STRING);
+        $tags = [];
+        foreach ($lists as $list) {
+            foreach (self::split_tags((string)$list) as $tag) {
+                $tags[\core_text::strtolower($tag)] ??= $tag;
+            }
+        }
+        ksort($tags, SORT_NATURAL);
+        return array_slice(array_values($tags), 0, self::MAX_FILTER_TAGS);
     }
 
     /**

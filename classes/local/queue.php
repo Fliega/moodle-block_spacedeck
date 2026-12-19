@@ -45,24 +45,33 @@ class queue {
      * @param int $now Current time.
      * @param int $limit Most cards to return, 1 to {@see MAX_LIMIT}.
      * @param int $sectionid Only cards linked to this course section, or 0 for all.
+     * @param string $tag Only cards with this tag, ignoring case, or '' for all.
      * @return stdClass With cards (card records, each with a state object or null), duecount and newcount: every
      *     card due and every new card still allowed today, whatever the limit.
      */
-    public static function build(int $userid, array $configs, int $now, int $limit, int $sectionid = 0): stdClass {
+    public static function build(
+        int $userid,
+        array $configs,
+        int $now,
+        int $limit,
+        int $sectionid = 0,
+        string $tag = ''
+    ): stdClass {
         $limit = max(1, min(self::MAX_LIMIT, $limit));
         $result = (object)['cards' => [], 'duecount' => 0, 'newcount' => 0];
         if (!$configs) {
             return $result;
         }
-        $result->duecount = self::count_due($userid, $configs, $now, $sectionid);
-        $result->cards = self::due_cards($userid, $configs, $now, $limit, $sectionid);
+        [$filtersql, $filterparams] = self::filter_sql($sectionid, $tag);
+        $result->duecount = self::count_due($userid, $configs, $now, $filtersql, $filterparams);
+        $result->cards = self::due_cards($userid, $configs, $now, $limit, $filtersql, $filterparams);
 
         foreach ($configs as $courseid => $config) {
             $allowed = deck::new_remaining_today($userid, (int)$courseid, $config, $now);
             if ($allowed === 0) {
                 continue;
             }
-            $unseen = self::new_cards($userid, (int)$courseid, $config, $allowed, $sectionid);
+            $unseen = self::new_cards($userid, (int)$courseid, $config, $allowed, $filtersql, $filterparams);
             $result->newcount += count($unseen);
             $room = $limit - count($result->cards);
             if ($room > 0) {
@@ -78,12 +87,13 @@ class queue {
      * @param int $userid Learner.
      * @param stdClass[] $configs Deck settings keyed by course id.
      * @param int $now Current time.
-     * @param int $sectionid Section filter, or 0.
+     * @param string $filtersql Section and tag condition from {@see filter_sql()}.
+     * @param array $filterparams Its parameters.
      * @return int
      */
-    private static function count_due(int $userid, array $configs, int $now, int $sectionid): int {
+    private static function count_due(int $userid, array $configs, int $now, string $filtersql, array $filterparams): int {
         global $DB;
-        [$where, $params] = self::due_where($userid, $configs, $now, $sectionid);
+        [$where, $params] = self::due_where($userid, $configs, $now, $filtersql, $filterparams);
         return (int)$DB->count_records_sql(
             "SELECT COUNT(1)
                FROM {block_spacedeck_cards} c
@@ -100,12 +110,20 @@ class queue {
      * @param stdClass[] $configs Deck settings keyed by course id.
      * @param int $now Current time.
      * @param int $limit Most cards.
-     * @param int $sectionid Section filter, or 0.
+     * @param string $filtersql Section and tag condition from {@see filter_sql()}.
+     * @param array $filterparams Its parameters.
      * @return stdClass[]
      */
-    private static function due_cards(int $userid, array $configs, int $now, int $limit, int $sectionid): array {
+    private static function due_cards(
+        int $userid,
+        array $configs,
+        int $now,
+        int $limit,
+        string $filtersql,
+        array $filterparams
+    ): array {
         global $DB;
-        [$where, $params] = self::due_where($userid, $configs, $now, $sectionid);
+        [$where, $params] = self::due_where($userid, $configs, $now, $filtersql, $filterparams);
         $records = $DB->get_records_sql(
             "SELECT c.*, " . self::STATE_FIELDS . "
                FROM {block_spacedeck_cards} c
@@ -126,18 +144,21 @@ class queue {
      * @param int $courseid Course.
      * @param stdClass $config Deck settings of the course.
      * @param int $limit Most cards.
-     * @param int $sectionid Section filter, or 0.
+     * @param string $filtersql Section and tag condition from {@see filter_sql()}.
+     * @param array $filterparams Its parameters.
      * @return stdClass[]
      */
-    private static function new_cards(int $userid, int $courseid, stdClass $config, int $limit, int $sectionid): array {
+    private static function new_cards(
+        int $userid,
+        int $courseid,
+        stdClass $config,
+        int $limit,
+        string $filtersql,
+        array $filterparams
+    ): array {
         global $DB;
         [$sourcesql, $params] = deck::sources_sql([$courseid => $config]);
-        $params += ['userid' => $userid, 'owner' => $userid, 'active' => deck::STATUS_ACTIVE];
-        $sectionsql = '';
-        if ($sectionid) {
-            $sectionsql = 'AND c.sectionid = :sectionid';
-            $params['sectionid'] = $sectionid;
-        }
+        $params += ['userid' => $userid, 'owner' => $userid, 'active' => deck::STATUS_ACTIVE] + $filterparams;
         $records = $DB->get_records_sql(
             "SELECT c.*
                FROM {block_spacedeck_cards} c
@@ -146,7 +167,7 @@ class queue {
                 AND c.status = :active
                 AND $sourcesql
                 AND (c.ownerid IS NULL OR c.ownerid = :owner)
-                $sectionsql
+                $filtersql
            ORDER BY c.timecreated ASC, c.id ASC",
             $params,
             0,
@@ -164,21 +185,45 @@ class queue {
      * @param int $userid Learner.
      * @param stdClass[] $configs Deck settings keyed by course id.
      * @param int $now Current time.
-     * @param int $sectionid Section filter, or 0.
+     * @param string $filtersql Section and tag condition from {@see filter_sql()}.
+     * @param array $filterparams Its parameters.
      * @return array{0: string, 1: array} Condition and named parameters.
      */
-    private static function due_where(int $userid, array $configs, int $now, int $sectionid): array {
+    private static function due_where(int $userid, array $configs, int $now, string $filtersql, array $filterparams): array {
         [$sourcesql, $params] = deck::sources_sql($configs);
         $params += ['userid' => $userid, 'owner' => $userid, 'now' => $now, 'active' => deck::STATUS_ACTIVE];
         $where = "s.nextdue <= :now
               AND c.status = :active
               AND $sourcesql
-              AND (c.ownerid IS NULL OR c.ownerid = :owner)";
+              AND (c.ownerid IS NULL OR c.ownerid = :owner)
+              $filtersql";
+        return [$where, $params + $filterparams];
+    }
+
+    /**
+     * Condition on the card section and tag, starting with AND, or empty without filters.
+     *
+     * Tags are stored comma separated, so a tag matches when the list wrapped in commas contains it wrapped in commas.
+     *
+     * @param int $sectionid Section, or 0.
+     * @param string $tag Tag, or ''.
+     * @return array{0: string, 1: array} Condition and named parameters.
+     */
+    private static function filter_sql(int $sectionid, string $tag): array {
+        global $DB;
+        $sql = '';
+        $params = [];
         if ($sectionid) {
-            $where .= ' AND c.sectionid = :sectionid';
+            $sql .= ' AND c.sectionid = :sectionid';
             $params['sectionid'] = $sectionid;
         }
-        return [$where, $params];
+        $tag = trim($tag);
+        if ($tag !== '') {
+            $tags = $DB->sql_concat("','", 'c.tags', "','");
+            $sql .= ' AND ' . $DB->sql_like($tags, ':tag', false, false);
+            $params['tag'] = '%,' . $DB->sql_like_escape($tag) . ',%';
+        }
+        return [$sql, $params];
     }
 
     /**

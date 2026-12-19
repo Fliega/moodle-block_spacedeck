@@ -20,10 +20,10 @@ Feature: Study in a SpaceDeck focus session with the keyboard
       | course | deckmode |
       | ES1    | curated  |
     And the following "block_spacedeck > cards" exist:
-      | course | fronthtml | backhtml  | creator  | section | sectionname |
-      | ES1    | el perro  | the dog   | teacher1 | 1       | Animals     |
-      | ES1    | el gato   | the cat   | teacher1 | 1       | Animals     |
-      | ES1    | la casa   | the house | teacher1 | 2       | Places      |
+      | course | fronthtml | backhtml  | creator  | section | sectionname | tags          |
+      | ES1    | el perro  | the dog   | teacher1 | 1       | Animals     | Nouns,Pets    |
+      | ES1    | el gato   | the cat   | teacher1 | 1       | Animals     | Nouns,Pets    |
+      | ES1    | la casa   | the house | teacher1 | 2       | Places      | Nouns,Home    |
 
   Scenario: Space flips the card, number keys rate it
     Given I am on the "ES1" "Course" page logged in as "student1"
@@ -75,3 +75,17 @@ Feature: Study in a SpaceDeck focus session with the keyboard
     And I type "3"
     And I should see "All done for now" in the "Focus session" "dialogue"
     And I should see "Cards reviewed: 1. To repeat soon: 0." in the "Focus session" "dialogue"
+
+  Scenario: The tag filter limits the session to one tag
+    Given I am on the "ES1" "Course" page logged in as "student1"
+    When I click on "Focus session" "button" in the "SpaceDeck Mastery" "block"
+    And I should see "el perro" in the "Focus session" "dialogue"
+    And I set the field "Tag" to "Home"
+    Then I should see "la casa" in the "Focus session" "dialogue"
+    And I type " "
+    And I type "3"
+    And I should see "All done for now" in the "Focus session" "dialogue"
+    And I set the field "Tag" to "Pets"
+    And I should see "el perro" in the "Focus session" "dialogue"
+    And I set the field "Study only" to "Places"
+    And I should see "All done for now" in the "Focus session" "dialogue"
