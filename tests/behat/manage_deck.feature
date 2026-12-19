@@ -29,11 +29,11 @@ Feature: Manage the SpaceDeck course deck
     Then I should see "Deck: Teacher and learner cards"
     And I should see "Battle of Hastings?"
     And I should see "Fall of the Berlin Wall?"
-    And I click on "Reports" "link" in the ".nav-tabs" "css_element"
+    And I click on "Reports" "link" in the "[data-region='spacedeck-manage'] .nav-tabs" "css_element"
     And I should see "No open reports."
-    And I click on "Import" "link" in the ".nav-tabs" "css_element"
+    And I click on "Import" "link" in the "[data-region='spacedeck-manage'] .nav-tabs" "css_element"
     And I should see "One card per line"
-    And I click on "Class memory" "link" in the ".nav-tabs" "css_element"
+    And I click on "Class memory" "link" in the "[data-region='spacedeck-manage'] .nav-tabs" "css_element"
     And I should see "Not enough reviews yet."
 
   Scenario: A teacher approves a learner suggestion and filters by status
