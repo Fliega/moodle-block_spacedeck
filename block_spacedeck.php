@@ -89,16 +89,41 @@ class block_spacedeck extends block_base {
     /**
      * Clean the instance configuration before saving it.
      *
+     * Turning the pause off, or saving after a pause window has ended, moves learners' schedules past the pause so
+     * that nothing counts as missed.
+     *
      * @param stdClass $data Form data, without the config_ prefix.
      * @param bool $nolongerused Not used.
      * @return bool
      */
     public function instance_config_save($data, $nolongerused = false) {
+        $previous = deck::resolve_config($this->config ?: null);
         $clean = deck::resolve_config($data);
+        $courseid = $this->course_id();
+        if ($courseid) {
+            deck::settle_pauses($courseid, $previous, $clean, time());
+        }
         // Stored as fixed decimals so the edit form selects the saved option again.
         $clean->targetretention = sprintf('%.2f', $clean->targetretention);
         $clean->masterythreshold = sprintf('%.2f', $clean->masterythreshold);
-        return parent::instance_config_save($clean, $nolongerused);
+        $result = parent::instance_config_save($clean, $nolongerused);
+        if ($courseid) {
+            deck::purge_course_config($courseid);
+        }
+        return $result;
+    }
+
+    /**
+     * Forget the cached deck settings of the course when the block is added.
+     *
+     * @return bool
+     */
+    public function instance_create() {
+        $courseid = $this->course_id();
+        if ($courseid) {
+            deck::purge_course_config($courseid);
+        }
+        return true;
     }
 
     /**
