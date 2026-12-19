@@ -2,6 +2,14 @@
 
 Notes for developers and site administrators moving between versions of SpaceDeck.
 
+## 0.7.0-beta
+
+- No database changes.
+- `block_spacedeck_get_queue` has a new optional parameter `tag` (default empty), ignored on the Dashboard.
+  `\block_spacedeck\local\queue::build()` takes it as a sixth argument.
+- New `\block_spacedeck\local\deck::study_tags()`, and the `block_spacedeck/focus_modal` template takes `tags`,
+  `hastags` and `hasfilters`.
+
 ## 0.6.0-beta
 
 - No database changes. The upgrade registers the web service `block_spacedeck_import_questions`.

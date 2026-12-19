@@ -2,6 +2,14 @@
 
 All notable changes to SpaceDeck are listed here.
 
+## 0.7.0-beta
+
+Tag filter in the focus session.
+
+- The focus session offers a tag filter next to the section filter, listing the tags of the cards the learner can
+  study in the course. Both filters combine; tags match whole tags, ignoring case.
+- `block_spacedeck_get_queue` takes an optional `tag` parameter.
+
 ## 0.6.0-beta
 
 Cards from the question bank and Moodle XML.

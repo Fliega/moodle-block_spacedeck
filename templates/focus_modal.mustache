@@ -17,33 +17,54 @@
 {{!
     @template block_spacedeck/focus_modal
 
-    Body of the focus session modal: optional section filter, the player with keyboard shortcuts and the list of
+    Body of the focus session modal: optional section and tag filters, the player with keyboard shortcuts and the list of
     shortcuts. Rendered into a template element of the widget and opened by block_spacedeck/deck_player.
 
     Context variables required for this template:
     * sections - Course sections (id, name) to filter by.
     * hassections - Whether to show the section filter.
+    * tags - Card tags (value, name) to filter by.
+    * hastags - Whether to show the tag filter.
+    * hasfilters - Whether to show either filter.
     * player - Data of the player, with keyboard shortcuts on.
 
     Example context (json):
     {
         "sections": [{"id": 10, "name": "General"}, {"id": 11, "name": "Topic 1"}],
         "hassections": true,
+        "tags": [{"value": "Cells", "name": "Cells"}, {"value": "Genetics", "name": "Genetics"}],
+        "hastags": true,
+        "hasfilters": true,
         "player": {"courseid": 2, "limit": 20, "keyboard": true, "showcourse": false, "idprefix": "focus"}
     }
 }}
 <div class="block-spacedeck-focus" data-region="focus">
-    {{#hassections}}
-        <div class="d-flex align-items-center gap-2 mb-3">
-            <label class="form-label mb-0 small text-nowrap" for="{{uniqid}}-section">{{#str}} studyonly, block_spacedeck {{/str}}</label>
-            <select class="form-select form-select-sm" id="{{uniqid}}-section" data-region="section-filter">
-                <option value="0">{{#str}} allsections, block_spacedeck {{/str}}</option>
-                {{#sections}}
-                    <option value="{{id}}">{{name}}</option>
-                {{/sections}}
-            </select>
+    {{#hasfilters}}
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            {{#hassections}}
+                <div class="d-flex align-items-center gap-2">
+                    <label class="form-label mb-0 small text-nowrap" for="{{uniqid}}-section">{{#str}} studyonly, block_spacedeck {{/str}}</label>
+                    <select class="form-select form-select-sm" id="{{uniqid}}-section" data-region="section-filter">
+                        <option value="0">{{#str}} allsections, block_spacedeck {{/str}}</option>
+                        {{#sections}}
+                            <option value="{{id}}">{{name}}</option>
+                        {{/sections}}
+                    </select>
+                </div>
+            {{/hassections}}
+            {{#hastags}}
+                <div class="d-flex align-items-center gap-2">
+                    <label class="form-label mb-0 small text-nowrap" for="{{uniqid}}-tag">{{#str}} studytag, block_spacedeck {{/str}}</label>
+                    <select class="form-select form-select-sm" id="{{uniqid}}-tag" data-region="tag-filter">
+                        <option value="">{{#str}} alltags, block_spacedeck {{/str}}</option>
+                        {{#tags}}
+                            <option value="{{value}}">{{name}}</option>
+                        {{/tags}}
+                    </select>
+                </div>
+            {{/hastags}}
         </div>
-    {{/hassections}}
+    {{/hasfilters}}
     {{#player}}{{> block_spacedeck/player }}{{/player}}
     <details class="small text-body-secondary mt-3 d-none d-md-block">
         <summary>{{#str}} shortcuts, block_spacedeck {{/str}}</summary>

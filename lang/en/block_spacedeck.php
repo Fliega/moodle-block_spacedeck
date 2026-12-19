@@ -27,6 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['addcard'] = 'Add a card';
 $string['allsections'] = 'All sections';
+$string['alltags'] = 'All tags';
 $string['answershown'] = 'Answer shown. Rate how well you remembered it.';
 $string['approve'] = 'Approve';
 $string['awaitingapproval'] = 'Learner cards waiting for your approval: {$a}';
@@ -166,7 +167,7 @@ $string['importquestionshelp'] = 'What this does: each question becomes a card i
 $string['importquestionsremaining'] = '{$a} more questions are waiting. Run the import again to add them.';
 $string['importrow'] = 'Row {$a}';
 $string['importtags'] = 'Tags for the new cards';
-$string['importtags_help'] = 'Optional. Comma separated tags added to every new card, besides the tags of each question. The class memory report groups cards by tag.';
+$string['importtags_help'] = 'Optional. Comma separated tags added to every new card, besides the tags of each question. Learners can study one tag at a time in a focus session, and the class memory report groups cards by tag.';
 $string['importtext'] = 'Cards';
 $string['includesubcategories'] = 'Include subcategories';
 $string['interval_days'] = '{$a}d';
@@ -288,6 +289,7 @@ $string['status_hidden'] = 'Hidden';
 $string['status_pending'] = 'Waiting';
 $string['streak'] = 'Study streak: {$a} days';
 $string['studyonly'] = 'Study only';
+$string['studytag'] = 'Tag';
 $string['suggestcard'] = 'Suggest a card';
 $string['suggesthelp'] = 'Your card joins the course deck once your teacher approves it or enough classmates vote for it.';
 $string['suggestsend'] = 'Suggest';

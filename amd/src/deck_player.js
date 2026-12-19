@@ -134,6 +134,7 @@ class Player {
         this.keyboard = root.dataset.keyboard === '1';
         this.showcourse = root.dataset.showcourse === '1';
         this.sectionid = 0;
+        this.tag = '';
         this.cards = [];
         this.index = 0;
         this.reviewed = 0;
@@ -207,7 +208,7 @@ class Player {
                 loadStrings(),
                 Promise.resolve(Ajax.call([{
                     methodname: 'block_spacedeck_get_queue',
-                    args: {courseid: this.courseid, sectionid: this.sectionid, limit: this.limit},
+                    args: {courseid: this.courseid, sectionid: this.sectionid, limit: this.limit, tag: this.tag},
                 }])[0]),
             ]);
             this.strings = strings;
@@ -481,6 +482,13 @@ const openFocus = async(widget) => {
         if (filter) {
             filter.addEventListener('change', () => {
                 player.sectionid = parseInt(filter.value, 10) || 0;
+                player.load();
+            });
+        }
+        const tagfilter = body.querySelector('[data-region="tag-filter"]');
+        if (tagfilter) {
+            tagfilter.addEventListener('change', () => {
+                player.tag = tagfilter.value;
                 player.load();
             });
         }

@@ -72,6 +72,12 @@ class get_queue extends external_api {
                 VALUE_DEFAULT,
                 self::DEFAULT_LIMIT
             ),
+            'tag' => new external_value(
+                PARAM_TEXT,
+                'Only cards with this tag, ignoring case, or empty for all. Ignored when courseid is 0',
+                VALUE_DEFAULT,
+                ''
+            ),
         ]);
     }
 
@@ -81,18 +87,26 @@ class get_queue extends external_api {
      * @param int $courseid Course, or 0 for all the user's courses.
      * @param int $sectionid Section filter, or 0.
      * @param int $limit Most cards.
+     * @param string $tag Tag filter, or ''.
      * @return array
      */
-    public static function execute(int $courseid = 0, int $sectionid = 0, int $limit = self::DEFAULT_LIMIT): array {
+    public static function execute(
+        int $courseid = 0,
+        int $sectionid = 0,
+        int $limit = self::DEFAULT_LIMIT,
+        string $tag = ''
+    ): array {
         global $USER;
         [
             'courseid' => $courseid,
             'sectionid' => $sectionid,
             'limit' => $limit,
+            'tag' => $tag,
         ] = self::validate_parameters(self::execute_parameters(), [
             'courseid' => $courseid,
             'sectionid' => $sectionid,
             'limit' => $limit,
+            'tag' => $tag,
         ]);
         $userid = (int)$USER->id;
         $now = time();
@@ -112,9 +126,10 @@ class get_queue extends external_api {
             }
             $configs = self::dashboard_decks($now);
             $sectionid = 0;
+            $tag = '';
         }
 
-        $result = queue::build($userid, $configs, $now, $limit, $sectionid);
+        $result = queue::build($userid, $configs, $now, $limit, $sectionid, $tag);
         $engines = [];
         $names = [];
         $cards = [];
