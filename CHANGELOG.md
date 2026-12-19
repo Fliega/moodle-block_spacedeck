@@ -2,6 +2,17 @@
 
 All notable changes to SpaceDeck are listed here.
 
+## 0.5.0-beta
+
+Tests, screenshots and the first beta.
+
+- Behat features for the sidebar review, the focus session keyboard shortcuts and section filter, learner reports and
+  suggestions, paused decks, and every tab of the deck page (approve, add, hide, delete, import).
+- Behat data generators for decks and cards, and named deck pages for Behat steps.
+- PHPUnit tests for the privacy provider: metadata, contexts, users, export and all three deletion paths.
+- README screenshots of the sidebar, focus session, deck page and class memory report, and a Moodle App mockup.
+- Maturity raised to beta.
+
 ## 0.4.0
 
 Study player, deck page and Moodle App.

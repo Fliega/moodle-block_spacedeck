@@ -2,6 +2,12 @@
 
 Notes for developers and site administrators moving between versions of SpaceDeck.
 
+## 0.5.0-beta
+
+- No database or API changes. Maturity is now beta.
+- New Behat generator entities `block_spacedeck > decks` and `block_spacedeck > cards`, and named pages
+  `block_spacedeck > Manage deck`, `Reports`, `Import` and `Class memory` for use in other plugins' scenarios.
+
 ## 0.4.0
 
 - No database changes. Purge caches after the upgrade so the new templates, JavaScript and styles load.

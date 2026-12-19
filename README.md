@@ -8,9 +8,10 @@ SpaceDeck is a Moodle block that gives learners a short daily review of what the
 flashcards from the quiz questions each learner missed, adds the cards teachers write, and schedules every review with
 the FSRS memory model so cards come back just before they would be forgotten.
 
-> **Status: early development (0.4.0, alpha).** This release adds the study player, the focus session, the teacher
-> deck page with the class memory report, and Moodle App support. Automated browser tests and screenshots follow in
-> the next release. Do not install it on a production site yet.
+> **Status: beta (0.5.0-beta).** Every feature of the first release is in place and covered by PHPUnit and Behat
+> tests on Moodle 4.5 to 5.3. Try it on a test site and report problems before using it with real classes.
+
+![The SpaceDeck block on a course page, with due and new cards, exam readiness and the study streak](docs/screenshots/widget.png)
 
 ## Features
 
@@ -46,6 +47,18 @@ the FSRS memory model so cards come back just before they would be forgotten.
   when user data is included.
 - **Light and dark mode:** uses Bootstrap 5.3 colour tokens only.
 - **Works offline:** no external services, CDNs or tracking.
+
+## Screenshots
+
+| Review in the sidebar | Focus session |
+| --- | --- |
+| ![A card with its answer shown in the sidebar and the four rating buttons with their next intervals](docs/screenshots/inline-review.png) | ![The focus session modal with a section filter, the answer side of a card and keyboard hints on the rating buttons](docs/screenshots/focus-session.png) |
+
+| Deck page | Class memory |
+| --- | --- |
+| ![The deck page listing cards with their topic, status and approve, edit, hide and delete buttons](docs/screenshots/deck-page.png) | ![The class memory report ranking topics by how fast the class forgets them](docs/screenshots/class-memory.png) |
+
+<p align="center"><img src="docs/screenshots/moodle-app.svg" width="300" alt="Mockup of the block in the Moodle App: a card with swipe hints and the four rating buttons"></p>
 
 ## Requirements
 
@@ -137,7 +150,21 @@ in each course. Deletion removes all of it; cards a teacher wrote stay in the co
 
 - Turn question bank categories and Moodle XML files into teacher cards
 - Tag filter in the focus session
-- Behat tests and screenshots
+- Dark mode screenshots
+
+## Running the tests
+
+SpaceDeck ships PHPUnit tests (`tests/`) and Behat features (`tests/behat/`) for the sidebar block, the focus session
+keyboard shortcuts, learner reports and suggestions, and every tab of the deck page. From the Moodle root:
+
+```bash
+vendor/bin/phpunit --testsuite block_spacedeck_testsuite
+vendor/bin/behat --config <behat dataroot>/behatrun/behat/behat.yml --tags @block_spacedeck
+```
+
+Behat scenarios can create decks and cards with `the following "block_spacedeck > decks" exist` and
+`the following "block_spacedeck > cards" exist`, and open the deck page with
+`I am on the "<course>" "block_spacedeck > Manage deck" page` (also `Reports`, `Import` and `Class memory`).
 
 ## License
 
