@@ -40,6 +40,23 @@ class block_spacedeck_generator extends testing_block_generator {
     }
 
     /**
+     * Add a SpaceDeck block to a course from a record (used by Behat).
+     *
+     * @param array $record Course id under courseid plus any block settings.
+     * @return stdClass Block instance record.
+     */
+    public function create_deck(array $record): stdClass {
+        $courseid = (int)$record['courseid'];
+        unset($record['courseid']);
+        foreach (['examdate', 'freezestart', 'freezeend'] as $datefield) {
+            if (isset($record[$datefield]) && !is_numeric($record[$datefield])) {
+                $record[$datefield] = strtotime($record[$datefield]);
+            }
+        }
+        return $this->create_course_deck($courseid, $record);
+    }
+
+    /**
      * Create a card.
      *
      * @param array $record Card fields; courseid is required.
