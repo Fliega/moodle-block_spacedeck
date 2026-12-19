@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace block_spacedeck\external;
 
+use block_spacedeck\local\card_files;
 use block_spacedeck\local\card_importer;
 use block_spacedeck\local\deck;
 use core_external\external_api;
@@ -105,6 +106,51 @@ final class import_cards_test extends \advanced_testcase {
         $card = $DB->get_record('block_spacedeck_cards', ['id' => $result['cardids'][0]], '*', MUST_EXIST);
         $this->assertSame('hola', $card->fronthtml);
         $this->assertSame('spanish,greetings', $card->tags);
+    }
+
+    /**
+     * A teacher imports a Moodle XML file: each question becomes a card with its pictures, unsupported ones are reported.
+     *
+     * @return void
+     */
+    public function test_teacher_xml(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $generator->get_plugin_generator('block_spacedeck')->create_course_deck((int)$course->id);
+
+        $this->setUser($teacher);
+        $result = $this->call((int)$course->id, [], file_get_contents(__DIR__ . '/../fixtures/questions.xml'), 'xml');
+
+        $this->assertSame(7, $result['created']);
+        $this->assertSame([8], array_column($result['errors'], 'row'));
+        $card = $DB->get_record('block_spacedeck_cards', ['id' => $result['cardids'][0]], '*', MUST_EXIST);
+        $this->assertSame('Biology,Cells', $card->tags);
+        $this->assertNull($card->questionid);
+        $context = \context_course::instance((int)$course->id);
+        $fs = get_file_storage();
+        $files = $fs->get_area_files($context->id, 'block_spacedeck', card_files::AREA_FRONT, $card->id, 'id', false);
+        $this->assertSame(['cell.png'], array_values(array_map(fn($file) => $file->get_filename(), $files)));
+    }
+
+    /**
+     * A file that is not Moodle XML is refused as a whole.
+     *
+     * @return void
+     */
+    public function test_teacher_xml_invalid(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $generator->get_plugin_generator('block_spacedeck')->create_course_deck((int)$course->id);
+
+        $this->setUser($teacher);
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('error_xmlinvalid', 'block_spacedeck'));
+        $this->call((int)$course->id, [], "front,back\n", 'xml');
     }
 
     /**

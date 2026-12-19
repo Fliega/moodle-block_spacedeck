@@ -23,6 +23,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use block_spacedeck\local\card_files;
 use block_spacedeck\local\deck;
 
 /**
@@ -93,7 +94,7 @@ class restore_spacedeck_block_structure_step extends restore_structure_step {
         unset($data->id);
 
         $newid = $DB->insert_record('block_spacedeck_cards', $data);
-        $this->set_mapping(self::CARD, $oldid, $newid);
+        $this->set_mapping(self::CARD, $oldid, $newid, true, $this->old_course_contextid());
         return null;
     }
 
@@ -176,6 +177,26 @@ class restore_spacedeck_block_structure_step extends restore_structure_step {
         }
         $this->move_block_dates();
         deck::purge_course_config($courseid);
+    }
+
+    /**
+     * Restore the files of the restored cards into the new course context.
+     *
+     * @return void
+     */
+    protected function after_execute() {
+        foreach (card_files::AREAS as $area) {
+            $this->add_related_files('block_spacedeck', $area, self::CARD, $this->old_course_contextid());
+        }
+    }
+
+    /**
+     * Context id of the course in the backup, where card files came from.
+     *
+     * @return int
+     */
+    private function old_course_contextid(): int {
+        return (int)$this->task->get_info()->original_course_contextid;
     }
 
     /**

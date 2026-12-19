@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace block_spacedeck\external;
 
 use block_spacedeck\local\card_access;
+use block_spacedeck\local\card_files;
 use block_spacedeck\local\deck;
 use context_course;
 use core_external\external_api;
@@ -89,8 +90,22 @@ class get_suggestions extends external_api {
         ], 0, self::MAX_SUGGESTIONS);
 
         foreach ($records as $card) {
-            [$front, $frontformat] = util::format_text($card->fronthtml, (int)$card->fronthtmlformat, $context);
-            [$back, $backformat] = util::format_text($card->backhtml, (int)$card->backhtmlformat, $context);
+            [$front, $frontformat] = util::format_text(
+                $card->fronthtml,
+                (int)$card->fronthtmlformat,
+                $context,
+                'block_spacedeck',
+                card_files::AREA_FRONT,
+                (int)$card->id
+            );
+            [$back, $backformat] = util::format_text(
+                $card->backhtml,
+                (int)$card->backhtmlformat,
+                $context,
+                'block_spacedeck',
+                card_files::AREA_BACK,
+                (int)$card->id
+            );
             $tags = deck::split_tags((string)$card->tags);
             $result['cards'][] = [
                 'id' => (int)$card->id,

@@ -2,6 +2,16 @@
 
 Notes for developers and site administrators moving between versions of SpaceDeck.
 
+## 0.6.0-beta
+
+- No database changes. The upgrade registers the web service `block_spacedeck_import_questions`.
+- New `lib.php` with `block_spacedeck_pluginfile()`: card files live in the course context, component
+  `block_spacedeck`, areas `front` and `back`, item id = card id. Card text stores them as `@@PLUGINFILE@@` links;
+  `get_queue` and `get_suggestions` return them rewritten.
+- `block_spacedeck_import_cards` accepts `format = xml` for Moodle XML question files, up to 6 MB.
+- `\block_spacedeck\local\deck::delete_cards_where()` now deletes card files too.
+- The card form fields are now `fronthtml_editor` and `backhtml_editor`.
+
 ## 0.5.0-beta
 
 - No database or API changes. Maturity is now beta.

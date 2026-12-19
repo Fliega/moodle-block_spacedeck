@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace block_spacedeck\external;
 
 use block_spacedeck\local\card_access;
+use block_spacedeck\local\card_files;
 use block_spacedeck\local\deck;
 use block_spacedeck\local\queue;
 use block_spacedeck\scheduler\fsrs_engine;
@@ -205,8 +206,22 @@ class get_queue extends external_api {
      */
     private static function export_card(stdClass $card, fsrs_engine $engine, int $examdate, int $now): array {
         $context = context_course::instance((int)$card->courseid);
-        [$front, $frontformat] = util::format_text($card->fronthtml, (int)$card->fronthtmlformat, $context);
-        [$back, $backformat] = util::format_text($card->backhtml, (int)$card->backhtmlformat, $context);
+        [$front, $frontformat] = util::format_text(
+            $card->fronthtml,
+            (int)$card->fronthtmlformat,
+            $context,
+            'block_spacedeck',
+            card_files::AREA_FRONT,
+            (int)$card->id
+        );
+        [$back, $backformat] = util::format_text(
+            $card->backhtml,
+            (int)$card->backhtmlformat,
+            $context,
+            'block_spacedeck',
+            card_files::AREA_BACK,
+            (int)$card->id
+        );
         $memory = $card->memory;
         $intervals = [];
         foreach ($engine->preview($memory, $now, $examdate) as $rating => $outcome) {

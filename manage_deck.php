@@ -24,8 +24,10 @@
  */
 
 require_once(__DIR__ . '/../../config.php');
+require_once($CFG->libdir . '/filelib.php');
 
 use block_spacedeck\form\card_form;
+use block_spacedeck\local\card_files;
 use block_spacedeck\local\card_importer;
 use block_spacedeck\local\deck;
 use block_spacedeck\local\insights;
@@ -76,36 +78,56 @@ if ($action === 'edit') {
     require_capability('block/spacedeck:managecards', $context);
     $card = $cardid ? $moderation->get_card($cardid) : null;
     $returnurl = new moodle_url($baseurl, ['tab' => manage_page::TAB_CARDS]);
+    $editoroptions = card_files::editor_options($context);
     $form = new card_form(new moodle_url($baseurl), [
         'courseid' => $courseid,
         'cardid' => $cardid,
         'context' => $context,
         'sections' => insights::section_names($courseid),
     ]);
-    if ($card) {
-        $form->set_data([
-            'front' => ['text' => $card->fronthtml, 'format' => (int)$card->fronthtmlformat],
-            'back' => ['text' => $card->backhtml, 'format' => (int)$card->backhtmlformat],
-            'tags' => (string)$card->tags,
-            'sectionid' => (int)$card->sectionid,
-        ]);
+    $current = (object)[
+        'fronthtml' => $card ? (string)$card->fronthtml : '',
+        'fronthtmlformat' => $card ? (int)$card->fronthtmlformat : FORMAT_HTML,
+        'backhtml' => $card ? (string)$card->backhtml : '',
+        'backhtmlformat' => $card ? (int)$card->backhtmlformat : FORMAT_HTML,
+        'tags' => $card ? (string)$card->tags : '',
+        'sectionid' => $card ? (int)$card->sectionid : 0,
+    ];
+    $itemid = $card ? (int)$card->id : null;
+    foreach (['fronthtml' => card_files::AREA_FRONT, 'backhtml' => card_files::AREA_BACK] as $field => $area) {
+        file_prepare_standard_editor($current, $field, $editoroptions, $context, 'block_spacedeck', $area, $itemid);
     }
+    $form->set_data($current);
     if ($form->is_cancelled()) {
         redirect($returnurl);
     }
     if ($data = $form->get_data()) {
         $importer = new card_importer($courseid);
         [$valid] = $importer->check([1 => [
-            'fronthtml' => $data->front['text'],
-            'backhtml' => $data->back['text'],
+            'fronthtml' => $data->fronthtml_editor['text'],
+            'backhtml' => $data->backhtml_editor['text'],
             'tags' => $data->tags,
             'sectionid' => $data->sectionid,
         ]]);
+        $content = $valid[1];
         if ($card) {
-            $moderation->update_content($card, $valid[1]);
+            $id = (int)$card->id;
+        } else {
+            [$id] = $importer->save($valid, deck::SOURCE_CURATED, deck::STATUS_ACTIVE, (int)$USER->id, time());
+        }
+        foreach (['fronthtml' => card_files::AREA_FRONT, 'backhtml' => card_files::AREA_BACK] as $field => $area) {
+            $data = file_postupdate_standard_editor($data, $field, $editoroptions, $context, 'block_spacedeck', $area, $id);
+            $content->$field = $data->$field;
+        }
+        if ($card) {
+            $moderation->update_content($card, $content);
             $message = get_string('done_edit', 'block_spacedeck');
         } else {
-            $importer->save($valid, deck::SOURCE_CURATED, deck::STATUS_ACTIVE, (int)$USER->id, time());
+            $DB->update_record('block_spacedeck_cards', (object)[
+                'id' => $id,
+                'fronthtml' => $content->fronthtml,
+                'backhtml' => $content->backhtml,
+            ]);
             $message = get_string('done_add', 'block_spacedeck');
         }
         redirect($returnurl, $message, null, notification::NOTIFY_SUCCESS);

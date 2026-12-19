@@ -32,7 +32,8 @@ Feature: Manage the SpaceDeck course deck
     And I click on "Reports" "link" in the "[data-region='spacedeck-manage'] .nav-tabs" "css_element"
     And I should see "No open reports."
     And I click on "Import" "link" in the "[data-region='spacedeck-manage'] .nav-tabs" "css_element"
-    And I should see "One card per line"
+    And I should see "one card per line"
+    And I should see "From the question bank"
     And I click on "Class memory" "link" in the "[data-region='spacedeck-manage'] .nav-tabs" "css_element"
     And I should see "Not enough reviews yet."
 
@@ -74,9 +75,51 @@ Feature: Manage the SpaceDeck course deck
       """
     And I press "Import cards"
     Then I should see "Cards added: 2. Rows skipped: 0."
-    And I click on "View cards" "link"
+    And I click on "View cards" "link" in the "[data-region='import-form']" "css_element"
     And I should see "Start of the French Revolution?"
     And I should see "Moon landing?"
+
+  Scenario: A teacher turns question bank questions into cards
+    Given the following "activities" exist:
+      | activity | name       | course | idnumber |
+      | quiz     | Dates quiz | HIS1   | quiz1    |
+    And the following "question categories" exist:
+      | contextlevel    | reference | name        |
+      | Activity module | quiz1     | Dates bank  |
+    And the following "questions" exist:
+      | questioncategory | qtype     | name          | questiontext                     |
+      | Dates bank       | truefalse | Armistice     | The First World War ended in 1918. |
+      | Dates bank       | essay     | Essay on Rome | Why did Rome fall?               |
+    And I am on the "HIS1" "block_spacedeck > Import" page logged in as "teacher1"
+    When I set the field "Question category" to "Dates bank (2)"
+    And I set the field "Tags for the new cards" to "Dates"
+    And I press "Turn questions into cards"
+    Then I should see "Cards added: 1. Already in the deck: 0. Skipped: 1."
+    And I should see "Essay on Rome"
+    And I press "Turn questions into cards"
+    And I should see "Cards added: 0. Already in the deck: 1. Skipped: 1."
+    And I click on "View cards" "link" in the "[data-region='qbank-form']" "css_element"
+    And I should see "The First World War ended in 1918." in the "The First World War ended in 1918." "table_row"
+    And I should see "Dates" in the "The First World War ended in 1918." "table_row"
+
+  Scenario: A teacher imports a pasted Moodle XML question file
+    Given I am on the "HIS1" "block_spacedeck > Import" page logged in as "teacher1"
+    When I set the field "Format" to "Moodle XML questions"
+    And I set the field "Cards" to multiline:
+      """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <quiz>
+        <question type="shortanswer">
+          <name><text>Rome</text></name>
+          <questiontext format="html"><text>Founding year of Rome?</text></questiontext>
+          <answer fraction="100"><text>753 BC</text></answer>
+        </question>
+      </quiz>
+      """
+    And I press "Import cards"
+    Then I should see "Cards added: 1. Rows skipped: 0."
+    And I click on "View cards" "link" in the "[data-region='import-form']" "css_element"
+    And I should see "753 BC" in the "Founding year of Rome?" "table_row"
 
   Scenario: A learner suggests a card that waits for the teacher
     Given I am on the "HIS1" "Course" page logged in as "student1"

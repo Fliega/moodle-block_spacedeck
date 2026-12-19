@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Deck management page of the SpaceDeck block: delete confirmation and import from CSV or Anki text.
+ * Deck management page of the SpaceDeck block: delete confirmation, import from CSV, Anki text or Moodle XML,
+ * and turning question bank categories into cards.
  *
  * @module     block_spacedeck/deck_manager
  * @author     Fliega
@@ -67,6 +68,9 @@ const formatFromName = (name) => {
     if (lower.endsWith('.tsv') || lower.endsWith('.txt')) {
         return 'tsv';
     }
+    if (lower.endsWith('.xml')) {
+        return 'xml';
+    }
     return lower.endsWith('.csv') ? 'csv' : null;
 };
 
@@ -75,17 +79,22 @@ const formatFromName = (name) => {
  *
  * @param {HTMLElement} region Result region.
  * @param {Object} result Web service result.
+ * @param {string} summaryText Summary line.
+ * @param {string|null} noteText Extra line under the summary, or null.
  * @returns {Promise<void>}
  */
-const showResult = async(region, result) => {
+const showResult = async(region, result, summaryText, noteText = null) => {
     region.replaceChildren();
     const summary = document.createElement('div');
     summary.className = result.created ? 'alert alert-success' : 'alert alert-warning';
-    summary.textContent = await getString('importdone', 'block_spacedeck', {
-        created: result.created,
-        skipped: result.errors.length,
-    });
+    summary.textContent = summaryText;
     region.append(summary);
+    if (noteText) {
+        const note = document.createElement('p');
+        note.className = 'small';
+        note.textContent = noteText;
+        region.append(note);
+    }
     if (!result.errors.length) {
         return;
     }
@@ -145,10 +154,59 @@ const registerImport = (form, courseid) => {
                 methodname: 'block_spacedeck_import_cards',
                 args: {courseid, content: content.value, format: format.value},
             }])[0]);
-            await showResult(result, response);
+            const summary = await getString('importdone', 'block_spacedeck', {
+                created: response.created,
+                skipped: response.errors.length,
+            });
+            await showResult(result, response, summary);
             if (response.created) {
                 content.value = '';
                 form.elements.file.value = '';
+                listlink.hidden = false;
+            }
+        } catch (error) {
+            Notification.exception(error);
+        } finally {
+            submit.disabled = false;
+            pending.resolve();
+        }
+    });
+};
+
+/**
+ * Wire up the question bank form.
+ *
+ * @param {HTMLFormElement} form Question bank form.
+ * @param {number} courseid Course.
+ */
+const registerQuestionBank = (form, courseid) => {
+    const result = form.querySelector('[data-region="import-result"]');
+    const listlink = form.querySelector('[data-region="import-list"]');
+    const submit = form.querySelector('button[type="submit"]');
+
+    form.addEventListener('submit', async(event) => {
+        event.preventDefault();
+        const pending = new Pending('block_spacedeck/deck_manager:questions');
+        submit.disabled = true;
+        try {
+            const response = await Promise.resolve(Ajax.call([{
+                methodname: 'block_spacedeck_import_questions',
+                args: {
+                    courseid,
+                    categoryid: Number(form.elements.categoryid.value),
+                    subcategories: form.elements.subcategories.checked,
+                    tags: form.elements.tags.value,
+                },
+            }])[0]);
+            const summary = await getString('importquestionsdone', 'block_spacedeck', {
+                created: response.created,
+                existing: response.existing,
+                skipped: response.errors.length,
+            });
+            const note = response.remaining ?
+                await getString('importquestionsremaining', 'block_spacedeck', response.remaining) : null;
+            await showResult(result, response, summary, note);
+            if (response.created) {
                 listlink.hidden = false;
             }
         } catch (error) {
@@ -175,5 +233,9 @@ export const init = (courseid) => {
     const form = root.querySelector('[data-region="import-form"]');
     if (form) {
         registerImport(form, courseid);
+    }
+    const qbank = root.querySelector('[data-region="qbank-form"]');
+    if (qbank) {
+        registerQuestionBank(qbank, courseid);
     }
 };

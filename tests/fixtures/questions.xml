@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/Cells</text></category>
+  </question>
+  <question type="multichoice">
+    <name><text>Organelles</text></name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Which organelle makes energy?</p><p><img src="@@PLUGINFILE@@/cell.png" alt="Cell"></p>]]></text>
+      <file name="cell.png" path="/" encoding="base64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgAAACAAAB4iG8MwAAAABJRU5ErkJggg==</file>
+      <file name="unused.png" path="/" encoding="base64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgAAACAAAB4iG8MwAAAABJRU5ErkJggg==</file>
+    </questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>ATP is made there.</p>]]></text></generalfeedback>
+    <single>true</single>
+    <answer fraction="100" format="html"><text><![CDATA[<p>Mitochondrion</p>]]></text></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>Ribosome</p>]]></text></answer>
+    <tags><tag><text>Biology</text></tag><tag><text>Cells</text></tag></tags>
+  </question>
+  <question type="truefalse">
+    <name><text>Earth</text></name>
+    <questiontext format="moodle_auto_format"><text>The Earth is flat.</text></questiontext>
+    <answer fraction="0" format="moodle_auto_format"><text>true</text></answer>
+    <answer fraction="100" format="moodle_auto_format"><text>false</text></answer>
+  </question>
+  <question type="shortanswer">
+    <name><text>Capital</text></name>
+    <questiontext format="html"><text>Capital of France?</text></questiontext>
+    <answer fraction="100" format="moodle_auto_format"><text>Paris</text></answer>
+    <answer fraction="50" format="moodle_auto_format"><text>paris city</text></answer>
+  </question>
+  <question type="numerical">
+    <name><text>Length</text></name>
+    <questiontext format="html"><text>How long is the rod?</text></questiontext>
+    <answer fraction="100" format="moodle_auto_format"><text>42</text><tolerance>0.5</tolerance></answer>
+    <units><unit><multiplier>1</multiplier><unit_name>cm</unit_name></unit><unit><multiplier>10</multiplier><unit_name>mm</unit_name></unit></units>
+  </question>
+  <question type="match">
+    <name><text>Capitals</text></name>
+    <questiontext format="html"><text>Match the capitals.</text></questiontext>
+    <subquestion format="html"><text>France</text><answer><text>Paris</text></answer></subquestion>
+    <subquestion format="html"><text>Italy</text><answer><text>Rome</text></answer></subquestion>
+    <subquestion format="html"><text></text><answer><text>Berlin</text></answer></subquestion>
+  </question>
+  <question type="gapselect">
+    <name><text>Sky</text></name>
+    <questiontext format="html"><text>The sky is [[1]] and grass is [[2]].</text></questiontext>
+    <selectoption><text>blue</text><group>1</group></selectoption>
+    <selectoption><text>green</text><group>1</group></selectoption>
+  </question>
+  <question type="multianswer">
+    <name><text>Cloze</text></name>
+    <questiontext format="html"><text>Paris is in {1:SHORTANSWER:=France#Right~%50%Gaul} and pi is {1:NUMERICAL:=3.14:0.01}.</text></questiontext>
+  </question>
+  <question type="essay">
+    <name><text>Discuss</text></name>
+    <questiontext format="html"><text>Discuss cells.</text></questiontext>
+  </question>
+</quiz>

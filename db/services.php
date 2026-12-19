@@ -49,6 +49,13 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'block/spacedeck:managecards, block/spacedeck:submitcards',
     ],
+    'block_spacedeck_import_questions' => [
+        'classname' => \block_spacedeck\external\import_questions::class,
+        'description' => 'Turn the questions of a question bank category into cards of a course deck.',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'block/spacedeck:managecards',
+    ],
     'block_spacedeck_flag_card' => [
         'classname' => \block_spacedeck\external\flag_card::class,
         'description' => 'Report a problem with a card to the teacher.',

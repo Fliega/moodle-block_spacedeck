@@ -511,7 +511,7 @@ class deck {
     }
 
     /**
-     * Delete the cards matching a condition, with every state, log, vote and flag attached to them.
+     * Delete the cards matching a condition, with their files and every state, log, vote and flag attached to them.
      *
      * @param string $where Condition on block_spacedeck_cards, without table alias.
      * @param array $params Named parameters of the condition.
@@ -519,6 +519,7 @@ class deck {
      */
     public static function delete_cards_where(string $where, array $params): void {
         global $DB;
+        card_files::delete_where($where, $params);
         $select = "cardid IN (SELECT id FROM {block_spacedeck_cards} WHERE $where)";
         foreach (['block_spacedeck_state', 'block_spacedeck_logs', 'block_spacedeck_votes', 'block_spacedeck_flags'] as $table) {
             $DB->delete_records_select($table, $select, $params);
