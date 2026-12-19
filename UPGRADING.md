@@ -2,6 +2,16 @@
 
 Notes for developers and site administrators moving between versions of SpaceDeck.
 
+## 0.4.0
+
+- No database changes. Purge caches after the upgrade so the new templates, JavaScript and styles load.
+- New page `blocks/spacedeck/manage_deck.php`, opened from the block by users with `block/spacedeck:managecards` or
+  `block/spacedeck:viewanalytics`.
+- The block now renders `block_spacedeck/block_widget`. Themes that styled the old markup should target
+  `.block-spacedeck` and its `data-region` attributes.
+- New events `\block_spacedeck\event\card_updated` and `\block_spacedeck\event\card_deleted`.
+- `db/mobile.php` registers the block with the Moodle App; sites using the app should purge the app cache.
+
 ## 0.3.0
 
 - No database changes. The upgrade registers six web services (`block_spacedeck_get_queue`,

@@ -1,0 +1,45 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_spacedeck/suggest_form
+
+    Form in which a learner suggests a card for the course deck. Sent by block_spacedeck/deck_player through the
+    block_spacedeck_import_cards web service.
+
+    Context variables required for this template:
+    * none
+
+    Example context (json):
+    {}
+}}
+<form data-region="suggest-form" novalidate>
+    <p class="small text-body-secondary">{{#str}} suggesthelp, block_spacedeck {{/str}}</p>
+    <div class="mb-3">
+        <label class="form-label" for="{{uniqid}}-front">{{#str}} cardfront, block_spacedeck {{/str}}</label>
+        <textarea class="form-control" id="{{uniqid}}-front" name="front" rows="3" maxlength="2000" required></textarea>
+        <div class="invalid-feedback">{{#str}} error_importnofront, block_spacedeck {{/str}}</div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="{{uniqid}}-back">{{#str}} cardback, block_spacedeck {{/str}}</label>
+        <textarea class="form-control" id="{{uniqid}}-back" name="back" rows="3" maxlength="2000" required></textarea>
+        <div class="invalid-feedback">{{#str}} error_importnoback, block_spacedeck {{/str}}</div>
+    </div>
+    <div class="mb-0">
+        <label class="form-label" for="{{uniqid}}-tags">{{#str}} cardtags, block_spacedeck {{/str}}</label>
+        <input type="text" class="form-control" id="{{uniqid}}-tags" name="tags" maxlength="255">
+    </div>
+</form>

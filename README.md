@@ -8,9 +8,9 @@ SpaceDeck is a Moodle block that gives learners a short daily review of what the
 flashcards from the quiz questions each learner missed, adds the cards teachers write, and schedules every review with
 the FSRS memory model so cards come back just before they would be forgotten.
 
-> **Status: early development (0.3.0, alpha).** This release adds the web services behind the study player, card
-> import, learner suggestions with votes, and course backup and restore. The study player and the teacher deck editor
-> follow in the next releases. Do not install it on a production site yet.
+> **Status: early development (0.4.0, alpha).** This release adds the study player, the focus session, the teacher
+> deck page with the class memory report, and Moodle App support. Automated browser tests and screenshots follow in
+> the next release. Do not install it on a production site yet.
 
 ## Features
 
@@ -22,11 +22,25 @@ the FSRS memory model so cards come back just before they would be forgotten.
   an exam date, reviews are brought forward so cards are fresh two days before the exam.
 - **Exam lockdown:** pause the deck with one switch or for a date window, so the deck can't be used during a supervised
   exam. Progress is kept.
-- **Course sidebar:** cards due today and new cards for today, an exam countdown, and notes for teachers (deck mode,
-  pause state, learner cards waiting for approval).
-- **Dashboard:** one list of cards due across every enrolled course.
+- **Course sidebar:** cards due today and new cards for today, an exam readiness bar (the chance of recalling each
+  card of the course today), a study streak and an exam countdown. Teachers also see the deck mode, the pause state,
+  learner cards waiting for approval and open reports.
+- **Review in the sidebar:** flip and rate up to five cards without leaving the course page. Rating buttons show when
+  the card would come back (Again, Hard, Good, Easy). Cards load only when the learner starts, so course pages stay
+  fast.
+- **Focus session:** a full-screen modal with a section filter, maths and media through the usual Moodle filters, and
+  keyboard shortcuts: Space or Enter shows the answer, 1 to 4 rate, E reports a problem.
+- **Dashboard:** one list of cards due across every enrolled course, with the same player and focus session.
+- **Deck page for teachers:** write and edit cards, approve or hide learner suggestions, close learner reports,
+  delete cards, and import CSV or Anki text by pasting or choosing a file.
+- **Class memory report:** topics (card tags, or sections for untagged cards) ranked by how fast the class forgets
+  them, with mean memory length, how often learned cards are forgotten, and a colour scale. Topics studied by fewer
+  than three learners are left out.
+- **Moodle App:** the block shows a card deck in the app; swipe left for Again and right for Good once the answer is
+  shown.
 - **Card import:** CSV or Anki tab separated text with front, back, tags and section number, up to 500 cards at once.
-- **Learner suggestions:** in the teacher and learner card mode, learners suggest cards and vote on each other's.
+- **Learner suggestions:** in the teacher and learner card mode, learners suggest cards from the sidebar and vote on
+  each other's.
   A suggestion joins the deck when a teacher approves it or when it reaches the site's vote threshold.
 - **Backup and restore:** the deck travels with course backups, imports and duplicates; learner progress comes along
   when user data is included.
@@ -70,7 +84,7 @@ exam date are shown first; exam lockdown and fine tuning are folded away with sa
 | `block/spacedeck:myaddinstance` | Authenticated user | Add the block to the Dashboard |
 | `block/spacedeck:study` | Student, Teacher, Editing teacher, Manager | Study the course deck |
 | `block/spacedeck:submitcards` | Student, Teacher, Editing teacher, Manager | Suggest cards in the learner card mode |
-| `block/spacedeck:managecards` | Editing teacher, Manager | Write, approve and hide cards |
+| `block/spacedeck:managecards` | Editing teacher, Manager | Open the deck page: write, import, approve, hide and delete cards, close reports |
 | `block/spacedeck:viewanalytics` | Teacher, Editing teacher, Manager | See the class memory report |
 
 ## Web services
@@ -85,6 +99,17 @@ All functions are available to AJAX calls; those a learner uses are also in the 
 | `block_spacedeck_flag_card` | `study` | Report a card as unclear, wrong or other, with an optional note |
 | `block_spacedeck_vote_card` | `study` | Vote for a classmate's suggested card, or take the vote back |
 | `block_spacedeck_get_suggestions` | `study` | Suggested cards waiting for votes or approval, most voted first |
+
+## Using the deck page
+
+Teachers open **Manage deck** from the block. The page has four tabs:
+
+- **Cards:** every shared card with filters for cards in the deck, waiting suggestions and hidden cards. Hide keeps
+  learner progress; delete removes the card, its progress and its reports. Personal cards built from quiz mistakes are
+  not listed and follow the quiz review settings.
+- **Reports:** problems learners reported, with their note. Close a report, edit the card or hide it.
+- **Import:** paste cards or choose a CSV or tab separated file. Rows that cannot be added are listed with the reason.
+- **Class memory:** the report above. Teachers without editing rights see only this tab.
 
 ## Data stored
 
@@ -110,9 +135,9 @@ in each course. Deletion removes all of it; cards a teacher wrote stay in the co
 
 ## Roadmap
 
-- Study player in the sidebar and a full-screen focus session with keyboard shortcuts
-- Teacher deck editor with CSV, Anki and question bank import, and a class memory report
-- Moodle App support
+- Turn question bank categories and Moodle XML files into teacher cards
+- Tag filter in the focus session
+- Behat tests and screenshots
 
 ## License
 

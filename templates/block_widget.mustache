@@ -1,0 +1,182 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_spacedeck/block_widget
+
+    Sidebar widget: counters, exam readiness, streak, the inline player and the focus session.
+
+    Context variables required for this template:
+    * rootid - Id of the widget root, used by the JavaScript.
+    * courseid - Course, or 0 on the Dashboard.
+    * isdashboard - Whether the block is on the Dashboard.
+    * canstudy - Whether the user studies this deck.
+    * frozen - Whether the deck is paused for an exam.
+    * teacher - Notes and links for course managers, or null.
+    * due, new - Counters.
+    * hascards - Whether anything is left to study today.
+    * readiness - Exam readiness (percent, studied, cards, tone), or null.
+    * streak - Study streak (days, today, active), or null.
+    * examdays - Days until the exam, or 0.
+    * cansuggest - Whether the user can suggest cards.
+    * courses, morecourses - Dashboard list of courses with cards due.
+    * player - Data of the inline player.
+    * focus - Data of the focus session.
+
+    Example context (json):
+    {
+        "rootid": "block-spacedeck-abc",
+        "courseid": 2,
+        "isdashboard": false,
+        "canstudy": true,
+        "frozen": false,
+        "teacher": {
+            "mode": "Quiz mistakes and teacher cards",
+            "frozen": false,
+            "awaiting": 2,
+            "openflags": 1,
+            "manageurl": "https://example.com/blocks/spacedeck/manage_deck.php?courseid=2",
+            "memoryurl": "https://example.com/blocks/spacedeck/manage_deck.php?courseid=2&tab=memory"
+        },
+        "due": 12,
+        "new": 5,
+        "hascards": true,
+        "readiness": {"percent": 72, "studied": 40, "cards": 52, "tone": "warning"},
+        "streak": {"days": 4, "today": true, "active": true},
+        "examdays": 9,
+        "cansuggest": true,
+        "courses": [],
+        "morecourses": 0,
+        "player": {"courseid": 2, "limit": 5, "keyboard": false, "showcourse": false, "idprefix": "inline"},
+        "focus": {
+            "sections": [{"id": 10, "name": "General"}, {"id": 11, "name": "Topic 1"}],
+            "hassections": true,
+            "player": {"courseid": 2, "limit": 20, "keyboard": true, "showcourse": false, "idprefix": "focus"}
+        }
+    }
+}}
+<div class="block-spacedeck" id="{{rootid}}" data-region="block-spacedeck" data-courseid="{{courseid}}">
+    {{#teacher}}
+        <ul class="list-unstyled small text-body-secondary mb-2" data-region="teacher-notes">
+            <li>{{#str}} modeinuse, block_spacedeck, {{mode}} {{/str}}</li>
+            {{#frozen}}<li>{{#str}} frozenteacher, block_spacedeck {{/str}}</li>{{/frozen}}
+            {{#awaiting}}<li>{{#str}} awaitingapproval, block_spacedeck, {{awaiting}} {{/str}}</li>{{/awaiting}}
+            {{#openflags}}<li>{{#str}} openreports, block_spacedeck, {{openflags}} {{/str}}</li>{{/openflags}}
+        </ul>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            {{#manageurl}}
+                <a class="btn btn-sm btn-outline-secondary" href="{{manageurl}}">{{#str}} managedeck, block_spacedeck {{/str}}</a>
+            {{/manageurl}}
+            {{#memoryurl}}
+                <a class="btn btn-sm btn-outline-secondary" href="{{memoryurl}}">{{#str}} classmemory, block_spacedeck {{/str}}</a>
+            {{/memoryurl}}
+        </div>
+    {{/teacher}}
+    {{#canstudy}}
+        {{#frozen}}
+            <div class="alert alert-info mb-0 small" role="status">{{#str}} frozennotice, block_spacedeck {{/str}}</div>
+        {{/frozen}}
+        {{^frozen}}
+            {{#isdashboard}}
+                <div class="fw-semibold mb-2">
+                    {{#str}} dashboardtotal, block_spacedeck, <span data-region="count-due">{{due}}</span> {{/str}}
+                </div>
+                {{#courses.0}}
+                    <ul class="list-group list-group-flush mb-2">
+                        {{#courses}}
+                            <li class="list-group-item d-flex justify-content-between align-items-center bg-body px-0">
+                                <a href="{{url}}">{{name}}</a>
+                                <span class="badge text-bg-primary rounded-pill">{{due}}</span>
+                            </li>
+                        {{/courses}}
+                    </ul>
+                {{/courses.0}}
+                {{#morecourses}}
+                    <div class="small text-body-secondary mb-2">{{#str}} dashboardmore, block_spacedeck, {{morecourses}} {{/str}}</div>
+                {{/morecourses}}
+            {{/isdashboard}}
+            {{^isdashboard}}
+                <div class="row g-2 mx-0 block-spacedeck-counters">
+                    <div class="col bg-body-tertiary border rounded p-2 text-center">
+                        <div class="fs-4 fw-semibold text-body" data-region="count-due">{{due}}</div>
+                        <div class="small text-body-secondary">{{#str}} counter_due, block_spacedeck {{/str}}</div>
+                    </div>
+                    <div class="col bg-body-tertiary border rounded p-2 text-center">
+                        <div class="fs-4 fw-semibold text-body" data-region="count-new">{{new}}</div>
+                        <div class="small text-body-secondary">{{#str}} counter_new, block_spacedeck {{/str}}</div>
+                    </div>
+                </div>
+                {{#readiness}}
+                    <div class="mt-3 block-spacedeck-readiness">
+                        <div class="d-flex justify-content-between small">
+                            <span class="fw-semibold">{{#str}} readiness, block_spacedeck {{/str}}</span>
+                            <span>{{#str}} percents, core, {{percent}} {{/str}}</span>
+                        </div>
+                        <div class="progress mt-1" role="progressbar" aria-valuenow="{{percent}}" aria-valuemin="0" aria-valuemax="100"
+                            aria-label="{{#str}} readiness, block_spacedeck {{/str}}">
+                            <div class="progress-bar bg-{{tone}}" style="width: {{percent}}%"></div>
+                        </div>
+                        <div class="small text-body-secondary mt-1">{{#str}} readinesshelp, block_spacedeck, {"studied": {{studied}}, "cards": {{cards}} } {{/str}}</div>
+                    </div>
+                {{/readiness}}
+                {{#examdays}}
+                    <div class="small text-body-secondary mt-2">{{#str}} examcountdown, block_spacedeck, {{examdays}} {{/str}}</div>
+                {{/examdays}}
+            {{/isdashboard}}
+            {{#streak.active}}
+                <div class="small mt-2 block-spacedeck-streak{{#streak.today}} is-today{{/streak.today}}">
+                    {{#str}} streak, block_spacedeck, {{streak.days}} {{/str}}
+                </div>
+            {{/streak.active}}
+            <div class="mt-3" data-region="study">
+                {{^hascards}}
+                    <p class="small text-body-secondary mb-2" data-region="nothing-due">
+                        {{#isdashboard}}{{#str}} nothingduedashboard, block_spacedeck {{/str}}{{/isdashboard}}
+                        {{^isdashboard}}{{#str}} nothingdue, block_spacedeck {{/str}}{{/isdashboard}}
+                    </p>
+                {{/hascards}}
+                {{#hascards}}
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-primary btn-sm" data-action="start-inline">
+                            {{#str}} reviewhere, block_spacedeck {{/str}}
+                        </button>
+                        <button type="button" class="btn btn-outline-primary btn-sm" data-action="focus">
+                            {{#str}} focussession, block_spacedeck {{/str}}
+                        </button>
+                    </div>
+                    <div class="mt-3" data-region="inline-player" hidden>
+                        {{#player}}{{> block_spacedeck/player }}{{/player}}
+                    </div>
+                {{/hascards}}
+            </div>
+            {{#cansuggest}}
+                <button type="button" class="btn btn-link btn-sm px-0 mt-2" data-action="suggest">
+                    {{#str}} suggestcard, block_spacedeck {{/str}}
+                </button>
+            {{/cansuggest}}
+            {{#focus}}
+                <template data-region="focus-template">
+                    {{> block_spacedeck/focus_modal }}
+                </template>
+            {{/focus}}
+        {{/frozen}}
+    {{/canstudy}}
+</div>
+{{#js}}
+    require(['block_spacedeck/deck_player'], function(player) {
+        player.init('{{rootid}}');
+    });
+{{/js}}

@@ -1,0 +1,112 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_spacedeck/player
+
+    Flashcard player: one card at a time, flip to see the answer, rate recall, report a problem.
+    The cards are loaded by block_spacedeck/deck_player from the block_spacedeck_get_queue web service.
+
+    Context variables required for this template:
+    * courseid - Course, or 0 for every course.
+    * limit - Cards loaded at a time.
+    * keyboard - Whether keyboard shortcuts are on.
+    * showcourse - Whether to show the course name of each card.
+    * idprefix - Prefix that keeps element ids apart when the page holds two players.
+
+    Example context (json):
+    {
+        "courseid": 2,
+        "limit": 5,
+        "keyboard": false,
+        "showcourse": false,
+        "idprefix": "inline"
+    }
+}}
+<div class="block-spacedeck-player" data-region="player" data-courseid="{{courseid}}" data-limit="{{limit}}"
+    data-keyboard="{{#keyboard}}1{{/keyboard}}{{^keyboard}}0{{/keyboard}}" data-showcourse="{{#showcourse}}1{{/showcourse}}{{^showcourse}}0{{/showcourse}}">
+    <div class="text-center py-3" data-region="loading" hidden>
+        <div class="spinner-border spinner-border-sm text-secondary" role="status">
+            <span class="visually-hidden">{{#str}} loading, core {{/str}}</span>
+        </div>
+    </div>
+    <div data-region="card-area" hidden>
+        <div class="d-flex justify-content-between align-items-center small text-body-secondary mb-2">
+            <span data-region="meta"></span>
+            <span data-region="progress"></span>
+        </div>
+        <div class="block-spacedeck-card" data-region="card" tabindex="-1">
+            <div class="block-spacedeck-face block-spacedeck-front bg-body border rounded" data-region="front"></div>
+            <div class="block-spacedeck-face block-spacedeck-back bg-body-tertiary border rounded" data-region="back" aria-hidden="true"></div>
+        </div>
+        <div class="mt-3" data-region="actions">
+            <button type="button" class="btn btn-primary w-100" data-action="flip">
+                {{#str}} showanswer, block_spacedeck {{/str}}
+                {{#keyboard}}<kbd class="ms-2 d-none d-md-inline">{{#str}} key_space, block_spacedeck {{/str}}</kbd>{{/keyboard}}
+            </button>
+            <div class="block-spacedeck-ratings" data-region="ratings" role="group" aria-label="{{#str}} rate, block_spacedeck {{/str}}" hidden>
+                <button type="button" class="btn btn-outline-danger" data-action="rate" data-rating="1">
+                    <span class="d-block fw-semibold">{{#str}} rating_again, block_spacedeck {{/str}}</span>
+                    <span class="d-block small" data-region="interval"></span>
+                    {{#keyboard}}<kbd class="d-none d-md-inline-block mt-1">1</kbd>{{/keyboard}}
+                </button>
+                <button type="button" class="btn btn-outline-warning" data-action="rate" data-rating="2">
+                    <span class="d-block fw-semibold">{{#str}} rating_hard, block_spacedeck {{/str}}</span>
+                    <span class="d-block small" data-region="interval"></span>
+                    {{#keyboard}}<kbd class="d-none d-md-inline-block mt-1">2</kbd>{{/keyboard}}
+                </button>
+                <button type="button" class="btn btn-outline-success" data-action="rate" data-rating="3">
+                    <span class="d-block fw-semibold">{{#str}} rating_good, block_spacedeck {{/str}}</span>
+                    <span class="d-block small" data-region="interval"></span>
+                    {{#keyboard}}<kbd class="d-none d-md-inline-block mt-1">3</kbd>{{/keyboard}}
+                </button>
+                <button type="button" class="btn btn-outline-primary" data-action="rate" data-rating="4">
+                    <span class="d-block fw-semibold">{{#str}} rating_easy, block_spacedeck {{/str}}</span>
+                    <span class="d-block small" data-region="interval"></span>
+                    {{#keyboard}}<kbd class="d-none d-md-inline-block mt-1">4</kbd>{{/keyboard}}
+                </button>
+            </div>
+            <button type="button" class="btn btn-link btn-sm px-0 mt-2" data-action="flag">
+                {{#str}} reportproblem, block_spacedeck {{/str}}
+                {{#keyboard}}<kbd class="ms-1 d-none d-md-inline">E</kbd>{{/keyboard}}
+            </button>
+        </div>
+        <form class="border rounded p-3 mt-2 bg-body-tertiary" data-region="flag-form" hidden>
+            <div class="mb-3">
+                <label class="form-label" for="{{uniqid}}-{{idprefix}}-reason">{{#str}} flagreason, block_spacedeck {{/str}}</label>
+                <select class="form-select" id="{{uniqid}}-{{idprefix}}-reason" name="reason">
+                    <option value="unclear">{{#str}} flag_unclear, block_spacedeck {{/str}}</option>
+                    <option value="wrong">{{#str}} flag_wrong, block_spacedeck {{/str}}</option>
+                    <option value="other">{{#str}} flag_other, block_spacedeck {{/str}}</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="{{uniqid}}-{{idprefix}}-details">{{#str}} flagdetails, block_spacedeck {{/str}}</label>
+                <textarea class="form-control" id="{{uniqid}}-{{idprefix}}-details" name="details" rows="2" maxlength="1000"></textarea>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm">{{#str}} flagsend, block_spacedeck {{/str}}</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="flag-cancel">{{#str}} cancel, core {{/str}}</button>
+            </div>
+        </form>
+    </div>
+    <div class="text-center py-3" data-region="done" hidden>
+        <p class="fw-semibold mb-1">{{#str}} sessiondone, block_spacedeck {{/str}}</p>
+        <p class="small text-body-secondary mb-0" data-region="done-summary"></p>
+    </div>
+    <div class="alert alert-danger small mb-0" data-region="error" role="alert" hidden></div>
+    <div class="visually-hidden" data-region="announce" aria-live="polite"></div>
+</div>
