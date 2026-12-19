@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace block_spacedeck\local;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(deck::class)]
 /**
  * Tests for deck settings, pauses and data removal.
  *
@@ -27,7 +28,6 @@ namespace block_spacedeck\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_spacedeck\local\deck
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(deck::class)]
 final class deck_test extends \advanced_testcase {
     /**
      * Insert a card with a studied state.

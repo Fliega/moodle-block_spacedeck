@@ -21,6 +21,8 @@ namespace block_spacedeck\scheduler;
 use block_spacedeck\event\card_reviewed;
 use block_spacedeck\local\deck;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(review_service::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(card_reviewed::class)]
 /**
  * Tests for recording ratings.
  *
@@ -31,8 +33,6 @@ use block_spacedeck\local\deck;
  * @covers     \block_spacedeck\scheduler\review_service
  * @covers     \block_spacedeck\event\card_reviewed
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(review_service::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(card_reviewed::class)]
 final class review_service_test extends \advanced_testcase {
     /**
      * A rating creates the memory state, writes the log and triggers the event; a second rating updates the state.

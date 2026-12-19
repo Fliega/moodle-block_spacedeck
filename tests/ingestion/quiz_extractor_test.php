@@ -25,6 +25,8 @@ use context_course;
 use mod_quiz\question\display_options;
 use stdClass;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(quiz_extractor::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_spacedeck\observer\quiz_observer::class)]
 /**
  * Tests for building cards from missed quiz questions.
  *
@@ -35,8 +37,6 @@ use stdClass;
  * @covers     \block_spacedeck\ingestion\quiz_extractor
  * @covers     \block_spacedeck\observer\quiz_observer
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(quiz_extractor::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\block_spacedeck\observer\quiz_observer::class)]
 final class quiz_extractor_test extends \advanced_testcase {
     /**
      * Load the quiz library.
