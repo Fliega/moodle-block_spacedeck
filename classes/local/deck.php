@@ -215,7 +215,8 @@ class deck {
      * @param int $userid Learner.
      * @param int $courseid Course.
      * @param stdClass $config Resolved deck settings of the course.
-     * @return string[] Tags in alphabetical order, each once whatever its case, at most MAX_FILTER_TAGS.
+     * @return string[] Tags in alphabetical order, each once whatever its case (the spelling that sorts first wins),
+     *     at most MAX_FILTER_TAGS.
      */
     public static function study_tags(int $userid, int $courseid, stdClass $config): array {
         global $DB;
@@ -230,6 +231,7 @@ class deck {
                 AND c.tags <> ''",
             $params + ['active' => self::STATUS_ACTIVE, 'owner' => $userid]
         );
+        sort($lists, SORT_STRING);
         $tags = [];
         foreach ($lists as $list) {
             foreach (self::split_tags((string)$list) as $tag) {
