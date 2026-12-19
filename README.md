@@ -8,8 +8,8 @@ SpaceDeck is a Moodle block that gives learners a short daily review of what the
 flashcards from the quiz questions each learner missed, adds the cards teachers write, and schedules every review with
 the FSRS memory model so cards come back just before they would be forgotten.
 
-> **Status: beta (0.7.0-beta).** Every feature of the first release is in place and covered by PHPUnit and Behat
-> tests on Moodle 4.5 to 5.3. Try it on a test site and report problems before using it with real classes.
+> **Status: stable (1.0.0).** Covered by PHPUnit and Behat tests on Moodle 4.5 LTS to 5.3 and main, in light and
+> dark mode. Report problems through the issue tracker.
 
 ![The SpaceDeck block on a course page, with due and new cards, exam readiness and the study streak](docs/screenshots/widget.png)
 

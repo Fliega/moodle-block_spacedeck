@@ -2,7 +2,9 @@
 
 All notable changes to SpaceDeck are listed here.
 
-## Unreleased
+## 1.0.0
+
+First stable release. Everything from the betas, plus:
 
 - Behat feature for the Dashboard block: courses with cards due, one review across courses, and a focus session
   without course filters. New Behat generator entity `block_spacedeck > memory states`.

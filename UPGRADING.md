@@ -2,8 +2,9 @@
 
 Notes for developers and site administrators moving between versions of SpaceDeck.
 
-## Unreleased
+## 1.0.0
 
+- No database or API changes. Maturity is now stable.
 - New Behat generator entity `block_spacedeck > memory states` (columns `card`, `user`, `nextdue`, optional
   `lastreview`).
 
