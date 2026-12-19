@@ -1,0 +1,156 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace block_spacedeck\external;
+
+use block_spacedeck\local\card_importer;
+use block_spacedeck\local\deck;
+use core_external\external_api;
+
+#[\PHPUnit\Framework\Attributes\CoversClass(import_cards::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(card_importer::class)]
+/**
+ * Tests for adding and suggesting cards.
+ *
+ * @package    block_spacedeck
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \block_spacedeck\external\import_cards
+ * @covers     \block_spacedeck\local\card_importer
+ */
+final class import_cards_test extends \advanced_testcase {
+    /**
+     * Call the service and clean the result.
+     *
+     * @param int $courseid Course.
+     * @param array $cards Cards.
+     * @param string $content Text to import.
+     * @param string $format Text format.
+     * @return array
+     */
+    private function call(int $courseid, array $cards = [], string $content = '', string $format = 'csv'): array {
+        return external_api::clean_returnvalue(
+            import_cards::execute_returns(),
+            import_cards::execute($courseid, $cards, $content, $format)
+        );
+    }
+
+    /**
+     * A teacher imports CSV: the heading is skipped, plain text is escaped, sections map by number, bad rows reported.
+     *
+     * @return void
+     */
+    public function test_teacher_csv(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['numsections' => 3]);
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $generator->get_plugin_generator('block_spacedeck')->create_course_deck((int)$course->id);
+        $section2 = $DB->get_field('course_sections', 'id', ['course' => $course->id, 'section' => 2]);
+
+        $csv = "Front,Back,Tags,Section\n" .
+            "\"What is 2 < 3?\",\"True\nalways\",\"maths, logic, Maths\",2\n" .
+            ",Missing front,,\n" .
+            "<b>Bold</b>,Back,,9\n" .
+            "Capital of France,Paris,,\n";
+        $this->setUser($teacher);
+        $result = $this->call((int)$course->id, [], $csv);
+
+        $this->assertSame(2, $result['created']);
+        $this->assertSame(deck::STATUS_ACTIVE, $result['status']);
+        $this->assertSame([3, 4], array_column($result['errors'], 'row'));
+        $first = $DB->get_record('block_spacedeck_cards', ['id' => $result['cardids'][0]], '*', MUST_EXIST);
+        $this->assertSame('What is 2 &lt; 3?', $first->fronthtml);
+        $this->assertSame("True<br>\nalways", $first->backhtml);
+        $this->assertSame('maths,logic', $first->tags);
+        $this->assertEquals($section2, $first->sectionid);
+        $this->assertSame(deck::SOURCE_CURATED, $first->source);
+        $this->assertEquals($teacher->id, $first->creatorid);
+    }
+
+    /**
+     * Anki text: header lines are skipped and space separated tags are kept.
+     *
+     * @return void
+     */
+    public function test_teacher_tsv(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $generator->get_plugin_generator('block_spacedeck')->create_course_deck((int)$course->id);
+
+        $tsv = "#separator:tab\n#html:true\nhola\thello\tspanish greetings\n";
+        $this->setUser($teacher);
+        $result = $this->call((int)$course->id, [], $tsv, 'tsv');
+        $this->assertSame(1, $result['created']);
+        $card = $DB->get_record('block_spacedeck_cards', ['id' => $result['cardids'][0]], '*', MUST_EXIST);
+        $this->assertSame('hola', $card->fronthtml);
+        $this->assertSame('spanish,greetings', $card->tags);
+    }
+
+    /**
+     * Learners suggest cards in a deck that takes them; the cards wait for approval.
+     *
+     * @return void
+     */
+    public function test_learner_suggestions(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course();
+        $learner = $generator->create_and_enrol($course, 'student');
+        $deckgen->create_course_deck((int)$course->id, ['deckmode' => deck::MODE_COLLABORATIVE]);
+
+        $this->setUser($learner);
+        $result = $this->call((int)$course->id, [['fronthtml' => 'Q', 'backhtml' => 'A']]);
+        $this->assertSame(1, $result['created']);
+        $this->assertSame(deck::STATUS_PENDING, $result['status']);
+
+        $toomany = array_fill(0, card_importer::MAX_SUGGESTIONS + 1, ['fronthtml' => 'Q', 'backhtml' => 'A']);
+        try {
+            $this->call((int)$course->id, $toomany);
+            $this->fail('Too many suggestions must be refused.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_importtoomany', $e->errorcode);
+        }
+
+        $this->expectException(\required_capability_exception::class);
+        $this->call((int)$course->id, [], "Q,A\n");
+    }
+
+    /**
+     * Learners cannot suggest cards when the deck does not take learner cards.
+     *
+     * @return void
+     */
+    public function test_learner_refused_in_hybrid(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $learner = $generator->create_and_enrol($course, 'student');
+        $generator->get_plugin_generator('block_spacedeck')->create_course_deck((int)$course->id);
+        $this->setUser($learner);
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('error_nosuggestions', 'block_spacedeck'));
+        $this->call((int)$course->id, [['fronthtml' => 'Q', 'backhtml' => 'A']]);
+    }
+}

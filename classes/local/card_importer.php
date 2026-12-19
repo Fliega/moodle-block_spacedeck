@@ -1,0 +1,270 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace block_spacedeck\local;
+
+use block_spacedeck\event\card_created;
+use context_course;
+use core_text;
+use stdClass;
+
+/**
+ * Checks and saves new cards, from a list or from CSV and tab separated text such as an Anki export.
+ *
+ * Text files have one card a row: front, back, then optional tags and the course section number. A first row whose
+ * first cell is "front" or "question" is a heading and is skipped, as are Anki header lines starting with "#".
+ *
+ * @package    block_spacedeck
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class card_importer {
+    /** @var string Comma separated values. */
+    public const FORMAT_CSV = 'csv';
+
+    /** @var string Tab separated values, as exported by Anki. */
+    public const FORMAT_TSV = 'tsv';
+
+    /** @var int Longest card side, in characters. */
+    public const MAX_SIDE_LENGTH = 20000;
+
+    /** @var int Longest import text, in bytes. */
+    public const MAX_CONTENT_BYTES = 2097152;
+
+    /** @var int Most cards a teacher can import at once. */
+    public const MAX_CARDS = 500;
+
+    /** @var int Most cards a learner can suggest at once. */
+    public const MAX_SUGGESTIONS = 10;
+
+    /** @var int Course this importer adds cards to. */
+    private int $courseid;
+
+    /** @var array<int, int> Section ids of the course keyed by section number. */
+    private array $sections;
+
+    /**
+     * Importer for one course.
+     *
+     * @param int $courseid Course.
+     */
+    public function __construct(int $courseid) {
+        global $DB;
+        $this->courseid = $courseid;
+        $this->sections = [];
+        foreach ($DB->get_records('course_sections', ['course' => $courseid], 'section', 'id, section') as $section) {
+            $this->sections[(int)$section->section] = (int)$section->id;
+        }
+    }
+
+    /**
+     * Turn CSV or tab separated text into cards, ready for {@see check()}.
+     *
+     * @param string $content File content.
+     * @param string $format FORMAT_CSV or FORMAT_TSV.
+     * @return array<int, array> Cards keyed by record number, counting from 1, each with fronthtml, backhtml, tags and sectionid.
+     */
+    public function parse(string $content, string $format): array {
+        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
+        $delimiter = $format === self::FORMAT_TSV ? "\t" : ',';
+        $handle = fopen('php://temp', 'r+');
+        fwrite($handle, $content);
+        rewind($handle);
+
+        $cards = [];
+        $record = 0;
+        while (($row = fgetcsv($handle, 0, $delimiter, '"', '')) !== false) {
+            $record++;
+            if (self::is_skipped_row($row, $record === 1)) {
+                continue;
+            }
+            $section = trim((string)($row[3] ?? ''));
+            $cards[$record] = [
+                'fronthtml' => self::plain_to_html((string)($row[0] ?? '')),
+                'backhtml' => self::plain_to_html((string)($row[1] ?? '')),
+                'tags' => (string)($row[2] ?? ''),
+                'sectionid' => $section !== '' && ctype_digit($section) ? ($this->sections[(int)$section] ?? -1) : 0,
+            ];
+        }
+        fclose($handle);
+        return $cards;
+    }
+
+    /**
+     * Check cards and clean their values.
+     *
+     * @param array[] $cards Cards keyed by row number, with fronthtml, backhtml, tags and sectionid.
+     * @return array{0: array<int, stdClass>, 1: array<int, array>} Valid cards and errors (row and message), both
+     *     keyed in input order.
+     */
+    public function check(array $cards): array {
+        $valid = [];
+        $errors = [];
+        foreach ($cards as $row => $card) {
+            $front = trim((string)($card['fronthtml'] ?? ''));
+            $back = trim((string)($card['backhtml'] ?? ''));
+            $sectionid = (int)($card['sectionid'] ?? 0);
+            $error = $this->find_error($front, $back, $sectionid);
+            if ($error !== null) {
+                $errors[] = ['row' => (int)$row, 'message' => get_string($error, 'block_spacedeck', self::MAX_SIDE_LENGTH)];
+                continue;
+            }
+            $valid[(int)$row] = (object)[
+                'fronthtml' => $front,
+                'backhtml' => $back,
+                'tags' => self::clean_tags((string)($card['tags'] ?? '')),
+                'sectionid' => $sectionid ?: null,
+            ];
+        }
+        return [$valid, $errors];
+    }
+
+    /**
+     * What is wrong with a card, if anything.
+     *
+     * @param string $front Prompt side.
+     * @param string $back Answer side.
+     * @param int $sectionid Section id, 0 for none, or -1 for a section number the course does not have.
+     * @return string|null Language string of the problem, or null when the card is fine.
+     */
+    private function find_error(string $front, string $back, int $sectionid): ?string {
+        if (self::is_blank($front)) {
+            return 'error_importnofront';
+        }
+        if (self::is_blank($back)) {
+            return 'error_importnoback';
+        }
+        if (core_text::strlen($front) > self::MAX_SIDE_LENGTH || core_text::strlen($back) > self::MAX_SIDE_LENGTH) {
+            return 'error_importtoolong';
+        }
+        if ($sectionid !== 0 && !in_array($sectionid, $this->sections, true)) {
+            return 'error_importsection';
+        }
+        return null;
+    }
+
+    /**
+     * Whether a card side shows nothing: no text and no picture, sound or video.
+     *
+     * @param string $html Card side.
+     * @return bool
+     */
+    private static function is_blank(string $html): bool {
+        return trim(html_to_text($html, 0, false)) === '' && !preg_match('/<(img|audio|video)\b/i', $html);
+    }
+
+    /**
+     * Whether a row of a text file holds no card: a blank line, an Anki header line or a heading row.
+     *
+     * @param array $row Cells of the row.
+     * @param bool $isfirst Whether it is the first row.
+     * @return bool
+     */
+    private static function is_skipped_row(array $row, bool $isfirst): bool {
+        $first = trim((string)($row[0] ?? ''));
+        if ($row === [null] || ($first !== '' && $first[0] === '#' && count($row) === 1)) {
+            return true;
+        }
+        return $isfirst && in_array(core_text::strtolower($first), ['front', 'question', 'prompt'], true);
+    }
+
+    /**
+     * Save checked cards and trigger their events.
+     *
+     * @param stdClass[] $cards Cards from {@see check()}.
+     * @param string $source deck::SOURCE_CURATED or deck::SOURCE_STUDENT.
+     * @param string $status deck::STATUS_ACTIVE or deck::STATUS_PENDING.
+     * @param int $userid Author.
+     * @param int $now Current time.
+     * @return int[] Ids of the new cards, in input order.
+     */
+    public function save(array $cards, string $source, string $status, int $userid, int $now): array {
+        global $DB;
+        $ids = [];
+        $transaction = $DB->start_delegated_transaction();
+        foreach ($cards as $card) {
+            $ids[] = (int)$DB->insert_record('block_spacedeck_cards', (object)[
+                'courseid' => $this->courseid,
+                'sectionid' => $card->sectionid,
+                'source' => $source,
+                'creatorid' => $userid,
+                'fronthtml' => $card->fronthtml,
+                'fronthtmlformat' => FORMAT_HTML,
+                'backhtml' => $card->backhtml,
+                'backhtmlformat' => FORMAT_HTML,
+                'tags' => $card->tags,
+                'status' => $status,
+                'votes' => 0,
+                'timecreated' => $now,
+                'timemodified' => $now,
+            ]);
+        }
+        $transaction->allow_commit();
+
+        $context = context_course::instance($this->courseid);
+        foreach ($ids as $id) {
+            card_created::create([
+                'context' => $context,
+                'objectid' => $id,
+                'userid' => $userid,
+                'other' => ['source' => $source, 'questionid' => 0, 'automatic' => false],
+            ])->trigger();
+        }
+        return $ids;
+    }
+
+    /**
+     * Comma separated tags without empty or repeated entries, at most 255 characters.
+     *
+     * @param string $tags Raw tags, separated by commas or spaces as in Anki.
+     * @return string
+     */
+    public static function clean_tags(string $tags): string {
+        $separator = str_contains($tags, ',') ? ',' : ' ';
+        $clean = [];
+        foreach (explode($separator, $tags) as $tag) {
+            $tag = core_text::substr(clean_param(trim(preg_replace('/\s+/u', ' ', $tag)), PARAM_TEXT), 0, 50);
+            $key = core_text::strtolower($tag);
+            if ($tag !== '' && !isset($clean[$key])) {
+                $clean[$key] = $tag;
+            }
+        }
+        $clean = array_values($clean);
+        $joined = implode(',', $clean);
+        while (core_text::strlen($joined) > 255 && $clean) {
+            array_pop($clean);
+            $joined = implode(',', $clean);
+        }
+        return $joined;
+    }
+
+    /**
+     * HTML for a cell of an import file: HTML stays as it is, plain text keeps its line breaks.
+     *
+     * @param string $text Cell text.
+     * @return string
+     */
+    private static function plain_to_html(string $text): string {
+        $text = trim($text);
+        if ($text === strip_tags($text)) {
+            return nl2br(s($text), false);
+        }
+        return $text;
+    }
+}

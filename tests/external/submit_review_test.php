@@ -1,0 +1,112 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace block_spacedeck\external;
+
+use block_spacedeck\local\card_access;
+use block_spacedeck\local\deck;
+use core_external\external_api;
+
+#[\PHPUnit\Framework\Attributes\CoversClass(submit_review::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(card_access::class)]
+/**
+ * Tests for the rating web service.
+ *
+ * @package    block_spacedeck
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \block_spacedeck\external\submit_review
+ * @covers     \block_spacedeck\local\card_access
+ */
+final class submit_review_test extends \advanced_testcase {
+    /**
+     * A rating is recorded and the next review returned.
+     *
+     * @return void
+     */
+    public function test_submit(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course();
+        $learner = $generator->create_and_enrol($course, 'student');
+        $deckgen->create_course_deck((int)$course->id);
+        $card = $deckgen->create_card(['courseid' => $course->id]);
+
+        $this->setUser($learner);
+        $result = external_api::clean_returnvalue(
+            submit_review::execute_returns(),
+            submit_review::execute((int)$card->id, 3, 2500)
+        );
+        $this->assertSame('review', $result['state']);
+        $this->assertGreaterThan(time(), $result['nextdue']);
+        $this->assertSame(1, $result['reps']);
+        $this->assertSame(0, $result['duecount']);
+        $log = $DB->get_record('block_spacedeck_logs', ['cardid' => $card->id], '*', MUST_EXIST);
+        $this->assertEquals(2500, $log->responsetimems);
+    }
+
+    /**
+     * Cards a learner cannot study are refused like missing cards.
+     *
+     * @return void
+     */
+    public function test_refused_cards(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course();
+        $learner = $generator->create_and_enrol($course, 'student');
+        $other = $generator->create_and_enrol($course, 'student');
+        $deckgen->create_course_deck((int)$course->id, ['deckmode' => deck::MODE_HYBRID]);
+        $refused = [
+            $deckgen->create_card(['courseid' => $course->id, 'source' => deck::SOURCE_QUIZ, 'ownerid' => $other->id]),
+            $deckgen->create_card(['courseid' => $course->id, 'status' => deck::STATUS_PENDING]),
+            $deckgen->create_card(['courseid' => $course->id, 'source' => deck::SOURCE_STUDENT]),
+        ];
+
+        $this->setUser($learner);
+        foreach ($refused as $card) {
+            try {
+                submit_review::execute((int)$card->id, 3);
+                $this->fail('Card ' . $card->id . ' must be refused.');
+            } catch (\moodle_exception $e) {
+                $this->assertSame('error_cardnotfound', $e->errorcode);
+            }
+        }
+    }
+
+    /**
+     * Ratings outside 1 to 4 are refused.
+     *
+     * @return void
+     */
+    public function test_bad_rating(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $learner = $generator->create_and_enrol($course, 'student');
+        $generator->get_plugin_generator('block_spacedeck')->create_course_deck((int)$course->id);
+        $card = $generator->get_plugin_generator('block_spacedeck')->create_card(['courseid' => $course->id]);
+        $this->setUser($learner);
+        $this->expectException(\invalid_parameter_exception::class);
+        submit_review::execute((int)$card->id, 5);
+    }
+}

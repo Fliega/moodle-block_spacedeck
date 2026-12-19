@@ -8,9 +8,9 @@ SpaceDeck is a Moodle block that gives learners a short daily review of what the
 flashcards from the quiz questions each learner missed, adds the cards teachers write, and schedules every review with
 the FSRS memory model so cards come back just before they would be forgotten.
 
-> **Status: early development (0.2.0, alpha).** This release adds the FSRS-5 scheduler, cards from missed quiz
-> questions, events and the Privacy API. The study player, web services and the teacher deck editor follow in the next
-> releases. Do not install it on a production site yet.
+> **Status: early development (0.3.0, alpha).** This release adds the web services behind the study player, card
+> import, learner suggestions with votes, and course backup and restore. The study player and the teacher deck editor
+> follow in the next releases. Do not install it on a production site yet.
 
 ## Features
 
@@ -25,6 +25,11 @@ the FSRS memory model so cards come back just before they would be forgotten.
 - **Course sidebar:** cards due today and new cards for today, an exam countdown, and notes for teachers (deck mode,
   pause state, learner cards waiting for approval).
 - **Dashboard:** one list of cards due across every enrolled course.
+- **Card import:** CSV or Anki tab separated text with front, back, tags and section number, up to 500 cards at once.
+- **Learner suggestions:** in the teacher and learner card mode, learners suggest cards and vote on each other's.
+  A suggestion joins the deck when a teacher approves it or when it reaches the site's vote threshold.
+- **Backup and restore:** the deck travels with course backups, imports and duplicates; learner progress comes along
+  when user data is included.
 - **Light and dark mode:** uses Bootstrap 5.3 colour tokens only.
 - **Works offline:** no external services, CDNs or tracking.
 
@@ -52,6 +57,7 @@ the FSRS memory model so cards come back just before they would be forgotten.
 | Target retention | 90% | Chance a learner still remembers a card when it comes back. |
 | Mastery threshold | 80% | Questions scored below this share of their marks become cards. |
 | New cards a day | 10 | Most new cards a learner meets each day. |
+| Votes to add a learner card | 3 | Votes that bring a suggested card into the deck. 0 means teachers approve every card. |
 
 **In a course:** turn editing on, add the **SpaceDeck** block and open its settings. Deck mode, target retention and
 exam date are shown first; exam lockdown and fine tuning are folded away with safe defaults.
@@ -67,6 +73,19 @@ exam date are shown first; exam lockdown and fine tuning are folded away with sa
 | `block/spacedeck:managecards` | Editing teacher, Manager | Write, approve and hide cards |
 | `block/spacedeck:viewanalytics` | Teacher, Editing teacher, Manager | See the class memory report |
 
+## Web services
+
+All functions are available to AJAX calls; those a learner uses are also in the Moodle App service.
+
+| Function | Capability | Purpose |
+| --- | --- | --- |
+| `block_spacedeck_get_queue` | `study` | Next cards in one course or across all courses: due cards first, then new cards up to the daily limit, with the next interval for each rating |
+| `block_spacedeck_submit_review` | `study` | Record a rating (1 Again to 4 Easy) and return when the card comes back |
+| `block_spacedeck_import_cards` | `managecards` or `submitcards` | Add cards from a list or CSV / Anki text; learners suggest up to 10 cards for approval |
+| `block_spacedeck_flag_card` | `study` | Report a card as unclear, wrong or other, with an optional note |
+| `block_spacedeck_vote_card` | `study` | Vote for a classmate's suggested card, or take the vote back |
+| `block_spacedeck_get_suggestions` | `study` | Suggested cards waiting for votes or approval, most voted first |
+
 ## Data stored
 
 | Table | Contents |
@@ -80,6 +99,10 @@ exam date are shown first; exam lockdown and fine tuning are folded away with sa
 Removing the block from a course, or deleting the course, deletes that course's cards and the progress learners made
 on them. Deleting a user removes their progress and personal cards.
 
+Course backups include teacher cards and learner cards already in the deck. With user data they also include personal
+cards from quiz mistakes, waiting suggestions, memory states, reviews, votes and reports. The exam date and pause
+window move with the course start date.
+
 ## Privacy
 
 SpaceDeck implements the Privacy API. Data export includes a learner's cards, memory state, reviews, votes and flags
@@ -89,7 +112,7 @@ in each course. Deletion removes all of it; cards a teacher wrote stay in the co
 
 - Study player in the sidebar and a full-screen focus session with keyboard shortcuts
 - Teacher deck editor with CSV, Anki and question bank import, and a class memory report
-- Backup and restore, and Moodle App support
+- Moodle App support
 
 ## License
 

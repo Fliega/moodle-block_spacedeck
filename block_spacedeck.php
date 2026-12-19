@@ -209,7 +209,10 @@ class block_spacedeck extends block_base {
         }
 
         $due = deck::due_by_course($userid, [$courseid], $now)[$courseid] ?? 0;
-        $new = min($config->newperday, deck::count_unseen($userid, $courseid, $config->deckmode));
+        $new = min(
+            deck::new_remaining_today($userid, $courseid, $config, $now),
+            deck::count_unseen($userid, $courseid, $config->deckmode)
+        );
         $html .= $this->counter_row($due, $new);
 
         if ($config->examdate > $now) {
