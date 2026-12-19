@@ -99,6 +99,9 @@ class backup_spacedeck_block_structure_step extends backup_block_structure_step 
             );
         }
 
+        $coursecontextid = \context_course::instance($this->get_courseid())->id;
+        $card->annotate_files('block_spacedeck', \block_spacedeck\local\card_files::AREA_FRONT, 'id', $coursecontextid);
+        $card->annotate_files('block_spacedeck', \block_spacedeck\local\card_files::AREA_BACK, 'id', $coursecontextid);
         $card->annotate_ids('user', 'creatorid');
         $card->annotate_ids('user', 'ownerid');
         $state->annotate_ids('user', 'userid');

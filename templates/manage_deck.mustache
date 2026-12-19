@@ -28,7 +28,7 @@
     * iscards, isreports, isimport, ismemory - Current tab.
     * Cards tab: filters, cards, hascards, pagingbar, returnurl, addurl, personalcards, pendinghelp, promotevotes.
     * Reports tab: reports, hasreports, returnurl.
-    * Import tab: maxcards, maxsize, listurl.
+    * Import tab: maxcards, maxsize, maxxmlsize, listurl, banks (name, categories with id and label), hasbanks.
     * Memory tab: topics, hastopics, legend, minlearners.
 
     Example context (json):
@@ -198,30 +198,70 @@
     {{/isreports}}
 
     {{#isimport}}
-        <form class="block-spacedeck-import" data-region="import-form" novalidate>
-            <p class="text-body-secondary">{{#str}} importhelp, block_spacedeck, {"max": {{maxcards}}, "size": "{{maxsize}}"} {{/str}}</p>
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <label class="form-label" for="{{uniqid}}-file">{{#str}} importfile, block_spacedeck {{/str}}</label>
-                    <input type="file" class="form-control" id="{{uniqid}}-file" name="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+        <section class="mb-4" aria-labelledby="{{uniqid}}-qbank-heading">
+            <h3 class="h5" id="{{uniqid}}-qbank-heading">{{#str}} importquestions, block_spacedeck {{/str}}</h3>
+            <p class="text-body-secondary">{{#str}} importquestionshelp, block_spacedeck {{/str}}</p>
+            {{#hasbanks}}
+                <form class="block-spacedeck-qbank" data-region="qbank-form" novalidate>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{uniqid}}-category">{{#str}} questioncategory, block_spacedeck {{/str}}</label>
+                            <select class="form-select" id="{{uniqid}}-category" name="categoryid">
+                                {{#banks}}
+                                    <optgroup label="{{name}}">
+                                        {{#categories}}<option value="{{id}}">{{label}}</option>{{/categories}}
+                                    </optgroup>
+                                {{/banks}}
+                            </select>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" id="{{uniqid}}-subcategories" name="subcategories" value="1">
+                                <label class="form-check-label" for="{{uniqid}}-subcategories">{{#str}} includesubcategories, block_spacedeck {{/str}}</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{uniqid}}-tags">{{#str}} importtags, block_spacedeck {{/str}}</label>
+                            <input type="text" class="form-control" id="{{uniqid}}-tags" name="tags" maxlength="255" aria-describedby="{{uniqid}}-tags-help">
+                            <div class="form-text" id="{{uniqid}}-tags-help">{{#str}} importtags_help, block_spacedeck {{/str}}</div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">{{#str}} importquestionsbutton, block_spacedeck {{/str}}</button>
+                    <div class="mt-3" data-region="import-result" aria-live="polite"></div>
+                    <a class="btn btn-outline-secondary btn-sm mt-2" href="{{listurl}}" data-region="import-list" hidden>{{#str}} viewcards, block_spacedeck {{/str}}</a>
+                </form>
+            {{/hasbanks}}
+            {{^hasbanks}}
+                <p class="text-body-secondary">{{#str}} noquestioncategories, block_spacedeck {{/str}}</p>
+            {{/hasbanks}}
+        </section>
+
+        <section aria-labelledby="{{uniqid}}-text-heading">
+            <h3 class="h5" id="{{uniqid}}-text-heading">{{#str}} importfromtext, block_spacedeck {{/str}}</h3>
+            <form class="block-spacedeck-import" data-region="import-form" novalidate>
+                <p class="text-body-secondary">{{#str}} importhelp, block_spacedeck, {"max": {{maxcards}}, "size": "{{maxsize}}", "xmlsize": "{{maxxmlsize}}"} {{/str}}</p>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{uniqid}}-file">{{#str}} importfile, block_spacedeck {{/str}}</label>
+                        <input type="file" class="form-control" id="{{uniqid}}-file" name="file" accept=".csv,.tsv,.txt,.xml,text/csv,text/plain,text/xml,application/xml">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{uniqid}}-format">{{#str}} importformat, block_spacedeck {{/str}}</label>
+                        <select class="form-select" id="{{uniqid}}-format" name="format">
+                            <option value="csv">{{#str}} format_csv, block_spacedeck {{/str}}</option>
+                            <option value="tsv">{{#str}} format_tsv, block_spacedeck {{/str}}</option>
+                            <option value="xml">{{#str}} format_xml, block_spacedeck {{/str}}</option>
+                        </select>
+                    </div>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="{{uniqid}}-format">{{#str}} importformat, block_spacedeck {{/str}}</label>
-                    <select class="form-select" id="{{uniqid}}-format" name="format">
-                        <option value="csv">{{#str}} format_csv, block_spacedeck {{/str}}</option>
-                        <option value="tsv">{{#str}} format_tsv, block_spacedeck {{/str}}</option>
-                    </select>
+                <div class="mb-3">
+                    <label class="form-label" for="{{uniqid}}-content">{{#str}} importtext, block_spacedeck {{/str}}</label>
+                    <textarea class="form-control font-monospace" id="{{uniqid}}-content" name="content" rows="10" placeholder="{{#str}} importplaceholder, block_spacedeck {{/str}}"></textarea>
+                    <div class="invalid-feedback">{{#str}} importempty, block_spacedeck {{/str}}</div>
                 </div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label" for="{{uniqid}}-content">{{#str}} importtext, block_spacedeck {{/str}}</label>
-                <textarea class="form-control font-monospace" id="{{uniqid}}-content" name="content" rows="10" placeholder="{{#str}} importplaceholder, block_spacedeck {{/str}}"></textarea>
-                <div class="invalid-feedback">{{#str}} importempty, block_spacedeck {{/str}}</div>
-            </div>
-            <button type="submit" class="btn btn-primary">{{#str}} importcards, block_spacedeck {{/str}}</button>
-            <div class="mt-3" data-region="import-result" aria-live="polite"></div>
-            <a class="btn btn-outline-secondary btn-sm mt-2" href="{{listurl}}" data-region="import-list" hidden>{{#str}} viewcards, block_spacedeck {{/str}}</a>
-        </form>
+                <button type="submit" class="btn btn-primary">{{#str}} importcards, block_spacedeck {{/str}}</button>
+                <div class="mt-3" data-region="import-result" aria-live="polite"></div>
+                <a class="btn btn-outline-secondary btn-sm mt-2" href="{{listurl}}" data-region="import-list" hidden>{{#str}} viewcards, block_spacedeck {{/str}}</a>
+            </form>
+        </section>
     {{/isimport}}
 
     {{#ismemory}}

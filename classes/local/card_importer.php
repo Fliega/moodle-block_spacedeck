@@ -24,10 +24,12 @@ use core_text;
 use stdClass;
 
 /**
- * Checks and saves new cards, from a list or from CSV and tab separated text such as an Anki export.
+ * Checks and saves new cards, from a list, from CSV and tab separated text such as an Anki export, from Moodle XML
+ * question files and from the question bank.
  *
  * Text files have one card a row: front, back, then optional tags and the course section number. A first row whose
  * first cell is "front" or "question" is a heading and is skipped, as are Anki header lines starting with "#".
+ * Moodle XML files have one card a question, see {@see question_xml}.
  *
  * @package    block_spacedeck
  * @author     Fliega
@@ -41,11 +43,20 @@ class card_importer {
     /** @var string Tab separated values, as exported by Anki. */
     public const FORMAT_TSV = 'tsv';
 
+    /** @var string Moodle XML question file. */
+    public const FORMAT_XML = 'xml';
+
+    /** @var string[] Formats of import files. */
+    public const FORMATS = [self::FORMAT_CSV, self::FORMAT_TSV, self::FORMAT_XML];
+
     /** @var int Longest card side, in characters. */
     public const MAX_SIDE_LENGTH = 20000;
 
     /** @var int Longest import text, in bytes. */
     public const MAX_CONTENT_BYTES = 2097152;
+
+    /** @var int Largest Moodle XML file, in bytes, as pictures come inside it. */
+    public const MAX_XML_BYTES = 6291456;
 
     /** @var int Most cards a teacher can import at once. */
     public const MAX_CARDS = 500;
@@ -74,14 +85,28 @@ class card_importer {
     }
 
     /**
-     * Turn CSV or tab separated text into cards, ready for {@see check()}.
+     * Largest import file of a format, in bytes.
+     *
+     * @param string $format One of FORMATS.
+     * @return int
+     */
+    public static function max_bytes(string $format): int {
+        return $format === self::FORMAT_XML ? self::MAX_XML_BYTES : self::MAX_CONTENT_BYTES;
+    }
+
+    /**
+     * Turn CSV, tab separated text or Moodle XML into cards, ready for {@see check()}.
      *
      * @param string $content File content.
-     * @param string $format FORMAT_CSV or FORMAT_TSV.
-     * @return array<int, array> Cards keyed by record number, counting from 1, each with fronthtml, backhtml, tags and sectionid.
+     * @param string $format One of FORMATS.
+     * @return array<int, array> Cards keyed by record or question number, counting from 1, each with fronthtml,
+     *     backhtml, tags and sectionid, and for Moodle XML files; or with error when the record cannot become a card.
      */
     public function parse(string $content, string $format): array {
         $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
+        if ($format === self::FORMAT_XML) {
+            return (new question_xml())->parse($content);
+        }
         $delimiter = $format === self::FORMAT_TSV ? "\t" : ',';
         $handle = fopen('php://temp', 'r+');
         fwrite($handle, $content);
@@ -109,6 +134,9 @@ class card_importer {
     /**
      * Check cards and clean their values.
      *
+     * Cards may also carry files for each side (file content keyed by path, under front and back), the question they
+     * come from, and an error found while reading them, which skips the card with that message.
+     *
      * @param array[] $cards Cards keyed by row number, with fronthtml, backhtml, tags and sectionid.
      * @return array{0: array<int, stdClass>, 1: array<int, array>} Valid cards and errors (row and message), both
      *     keyed in input order.
@@ -117,6 +145,10 @@ class card_importer {
         $valid = [];
         $errors = [];
         foreach ($cards as $row => $card) {
+            if (isset($card['error'])) {
+                $errors[] = ['row' => (int)$row, 'message' => (string)$card['error']];
+                continue;
+            }
             $front = trim((string)($card['fronthtml'] ?? ''));
             $back = trim((string)($card['backhtml'] ?? ''));
             $sectionid = (int)($card['sectionid'] ?? 0);
@@ -130,6 +162,8 @@ class card_importer {
                 'backhtml' => $back,
                 'tags' => self::clean_tags((string)($card['tags'] ?? '')),
                 'sectionid' => $sectionid ?: null,
+                'questionid' => empty($card['questionid']) ? null : (int)$card['questionid'],
+                'files' => $card['files'] ?? [],
             ];
         }
         return [$valid, $errors];
@@ -197,11 +231,14 @@ class card_importer {
     public function save(array $cards, string $source, string $status, int $userid, int $now): array {
         global $DB;
         $ids = [];
+        $questionids = [];
+        $context = context_course::instance($this->courseid);
         $transaction = $DB->start_delegated_transaction();
         foreach ($cards as $card) {
-            $ids[] = (int)$DB->insert_record('block_spacedeck_cards', (object)[
+            $id = (int)$DB->insert_record('block_spacedeck_cards', (object)[
                 'courseid' => $this->courseid,
                 'sectionid' => $card->sectionid,
+                'questionid' => $card->questionid ?? null,
                 'source' => $source,
                 'creatorid' => $userid,
                 'fronthtml' => $card->fronthtml,
@@ -214,19 +251,43 @@ class card_importer {
                 'timecreated' => $now,
                 'timemodified' => $now,
             ]);
+            self::save_files($context, $id, $card->files ?? []);
+            $ids[] = $id;
+            $questionids[$id] = (int)($card->questionid ?? 0);
         }
         $transaction->allow_commit();
 
-        $context = context_course::instance($this->courseid);
         foreach ($ids as $id) {
             card_created::create([
                 'context' => $context,
                 'objectid' => $id,
                 'userid' => $userid,
-                'other' => ['source' => $source, 'questionid' => 0, 'automatic' => false],
+                'other' => ['source' => $source, 'questionid' => $questionids[$id], 'automatic' => false],
             ])->trigger();
         }
         return $ids;
+    }
+
+    /**
+     * Store the files of a new card.
+     *
+     * @param context_course $context Course context.
+     * @param int $cardid Card.
+     * @param array $files Per side (card_files::AREA_FRONT, card_files::AREA_BACK): file content keyed by path, or a
+     *     stored file area to copy (contextid, component, filearea and itemid) under the key "copy".
+     * @return void
+     */
+    private static function save_files(context_course $context, int $cardid, array $files): void {
+        foreach (card_files::AREAS as $area) {
+            $side = $files[$area] ?? [];
+            if (isset($side['copy'])) {
+                card_files::copy($context, $cardid, $area, $side['copy']);
+                unset($side['copy']);
+            }
+            if ($side) {
+                card_files::add($context, $cardid, $area, $side);
+            }
+        }
     }
 
     /**

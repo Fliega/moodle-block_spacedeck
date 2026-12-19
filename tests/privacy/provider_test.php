@@ -121,7 +121,7 @@ final class provider_test extends provider_testcase {
     }
 
     /**
-     * Every table is described.
+     * Every table is described, and card files are linked to the file subsystem.
      *
      * @return void
      */
@@ -134,6 +134,7 @@ final class provider_test extends provider_testcase {
             'block_spacedeck_logs',
             'block_spacedeck_votes',
             'block_spacedeck_flags',
+            'core_files',
         ], $names);
     }
 

@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace block_spacedeck\privacy;
 
+use block_spacedeck\local\card_files;
 use block_spacedeck\local\deck;
 use context;
 use context_course;
@@ -67,6 +68,7 @@ class provider implements
             }
             $collection->add_database_table($table, $described, "privacy:metadata:{$table}");
         }
+        $collection->add_subsystem_link('core_files', [], 'privacy:metadata:core_files');
         return $collection;
     }
 
@@ -227,12 +229,26 @@ class provider implements
             ['courseid' => $courseid, 'owner' => $userid, 'creator' => $userid],
             'id'
         );
+        $context = context_course::instance($courseid);
+        $writer = writer::with_context($context);
+        $subcontext = [get_string('pluginname', 'block_spacedeck')];
         foreach ($cards as $card) {
+            $sides = [];
+            foreach (['fronthtml' => card_files::AREA_FRONT, 'backhtml' => card_files::AREA_BACK] as $field => $area) {
+                $writer->export_area_files($subcontext, 'block_spacedeck', $area, (int)$card->id);
+                $sides[$area] = $writer->rewrite_pluginfile_urls(
+                    $subcontext,
+                    'block_spacedeck',
+                    $area,
+                    (int)$card->id,
+                    (string)$card->$field
+                );
+            }
             $data['cards'][] = [
                 'source' => $card->source,
                 'status' => $card->status,
-                'front' => $card->fronthtml,
-                'back' => $card->backhtml,
+                'front' => $sides[card_files::AREA_FRONT],
+                'back' => $sides[card_files::AREA_BACK],
                 'personal' => transform::yesno((int)$card->ownerid === $userid),
                 'timecreated' => transform::datetime((int)$card->timecreated),
             ];

@@ -22,6 +22,7 @@ use block_spacedeck\local\card_importer;
 use block_spacedeck\local\deck;
 use block_spacedeck\local\insights;
 use block_spacedeck\local\moderation;
+use block_spacedeck\local\question_bank_import;
 use context_course;
 use core\output\renderable;
 use core\output\renderer_base;
@@ -287,10 +288,24 @@ class manage_page implements renderable, templatable {
      * @return array
      */
     private function export_import(): array {
+        $banks = [];
+        foreach ((new question_bank_import((int)$this->context->instanceid))->categories() as $category) {
+            if (!$category->count) {
+                continue;
+            }
+            $banks[$category->bank] ??= ['name' => $category->bank, 'categories' => []];
+            $banks[$category->bank]['categories'][] = [
+                'id' => $category->id,
+                'label' => get_string('questioncount', 'block_spacedeck', $category),
+            ];
+        }
         return [
             'maxcards' => card_importer::MAX_CARDS,
             'maxsize' => display_size(card_importer::MAX_CONTENT_BYTES),
+            'maxxmlsize' => display_size(card_importer::MAX_XML_BYTES),
             'listurl' => $this->url(['tab' => self::TAB_CARDS])->out(false),
+            'banks' => array_values($banks),
+            'hasbanks' => (bool)$banks,
         ];
     }
 

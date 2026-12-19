@@ -22,6 +22,7 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
 
+use block_spacedeck\local\card_files;
 use block_spacedeck\local\card_importer;
 use moodleform;
 
@@ -43,7 +44,7 @@ class card_form extends moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
-        $editoroptions = ['maxfiles' => 0, 'noclean' => false, 'context' => $this->_customdata['context']];
+        $editoroptions = card_files::editor_options($this->_customdata['context']);
 
         $mform->addElement('hidden', 'courseid', $this->_customdata['courseid']);
         $mform->setType('courseid', PARAM_INT);
@@ -52,14 +53,16 @@ class card_form extends moodleform {
         $mform->addElement('hidden', 'action', 'edit');
         $mform->setType('action', PARAM_ALPHA);
 
-        $mform->addElement('editor', 'front', get_string('cardfront', 'block_spacedeck'), ['rows' => 6], $editoroptions);
-        $mform->setType('front', PARAM_RAW);
-        $mform->addRule('front', null, 'required', null, 'client');
-        $mform->addHelpButton('front', 'cardfront', 'block_spacedeck');
+        $front = 'fronthtml_editor';
+        $mform->addElement('editor', $front, get_string('cardfront', 'block_spacedeck'), ['rows' => 6], $editoroptions);
+        $mform->setType($front, PARAM_RAW);
+        $mform->addRule($front, null, 'required', null, 'client');
+        $mform->addHelpButton($front, 'cardfront', 'block_spacedeck');
 
-        $mform->addElement('editor', 'back', get_string('cardback', 'block_spacedeck'), ['rows' => 6], $editoroptions);
-        $mform->setType('back', PARAM_RAW);
-        $mform->addRule('back', null, 'required', null, 'client');
+        $back = 'backhtml_editor';
+        $mform->addElement('editor', $back, get_string('cardback', 'block_spacedeck'), ['rows' => 6], $editoroptions);
+        $mform->setType($back, PARAM_RAW);
+        $mform->addRule($back, null, 'required', null, 'client');
 
         $mform->addElement('text', 'tags', get_string('cardtags', 'block_spacedeck'), ['size' => 40, 'maxlength' => 255]);
         $mform->setType('tags', PARAM_TEXT);
@@ -86,17 +89,17 @@ class card_form extends moodleform {
         $errors = parent::validation($data, $files);
         $importer = new card_importer((int)$this->_customdata['courseid']);
         [, $problems] = $importer->check([1 => [
-            'fronthtml' => $data['front']['text'] ?? '',
-            'backhtml' => $data['back']['text'] ?? '',
+            'fronthtml' => $data['fronthtml_editor']['text'] ?? '',
+            'backhtml' => $data['backhtml_editor']['text'] ?? '',
             'tags' => $data['tags'] ?? '',
             'sectionid' => $data['sectionid'] ?? 0,
         ]]);
         $fields = [
-            get_string('error_importnoback', 'block_spacedeck') => 'back',
+            get_string('error_importnoback', 'block_spacedeck') => 'backhtml_editor',
             get_string('error_importsection', 'block_spacedeck') => 'sectionid',
         ];
         foreach ($problems as $problem) {
-            $errors[$fields[$problem['message']] ?? 'front'] = $problem['message'];
+            $errors[$fields[$problem['message']] ?? 'fronthtml_editor'] = $problem['message'];
         }
         return $errors;
     }

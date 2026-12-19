@@ -54,7 +54,7 @@ class backup_spacedeck_block_task extends backup_block_task {
     }
 
     /**
-     * Card text has no file areas of its own.
+     * No files in the block context: card files live in the course context and the structure step annotates them.
      *
      * @return array
      */

@@ -8,7 +8,7 @@ SpaceDeck is a Moodle block that gives learners a short daily review of what the
 flashcards from the quiz questions each learner missed, adds the cards teachers write, and schedules every review with
 the FSRS memory model so cards come back just before they would be forgotten.
 
-> **Status: beta (0.5.0-beta).** Every feature of the first release is in place and covered by PHPUnit and Behat
+> **Status: beta (0.6.0-beta).** Every feature of the first release is in place and covered by PHPUnit and Behat
 > tests on Moodle 4.5 to 5.3. Try it on a test site and report problems before using it with real classes.
 
 ![The SpaceDeck block on a course page, with due and new cards, exam readiness and the study streak](docs/screenshots/widget.png)
@@ -32,14 +32,20 @@ the FSRS memory model so cards come back just before they would be forgotten.
 - **Focus session:** a full-screen modal with a section filter, maths and media through the usual Moodle filters, and
   keyboard shortcuts: Space or Enter shows the answer, 1 to 4 rate, E reports a problem.
 - **Dashboard:** one list of cards due across every enrolled course, with the same player and focus session.
-- **Deck page for teachers:** write and edit cards, approve or hide learner suggestions, close learner reports,
-  delete cards, and import CSV or Anki text by pasting or choosing a file.
+- **Deck page for teachers:** write and edit cards with pictures, approve or hide learner suggestions, close learner
+  reports, delete cards, and import cards from the question bank, Moodle XML, CSV or Anki text.
 - **Class memory report:** topics (card tags, or sections for untagged cards) ranked by how fast the class forgets
   them, with mean memory length, how often learned cards are forgotten, and a colour scale. Topics studied by fewer
   than three learners are left out.
 - **Moodle App:** the block shows a card deck in the app; swipe left for Again and right for Good once the answer is
   shown.
-- **Card import:** CSV or Anki tab separated text with front, back, tags and section number, up to 500 cards at once.
+- **Cards from the question bank:** pick a question category of the course, its quizzes and question banks, or the
+  shared banks above it, and each question becomes a teacher card: the question (with the choices of multiple choice
+  questions and blanks for gaps) on the front, the right answer and general feedback on the back, pictures included.
+  Running it again adds only new questions.
+- **Card import:** Moodle XML question files (multiple choice, true or false, short answer, numerical, matching, gap
+  select, drag and drop into text and embedded answers), or CSV and Anki tab separated text with front, back, tags and
+  section number, up to 500 cards at once.
 - **Learner suggestions:** in the teacher and learner card mode, learners suggest cards from the sidebar and vote on
   each other's.
   A suggestion joins the deck when a teacher approves it or when it reaches the site's vote threshold.
@@ -108,7 +114,8 @@ All functions are available to AJAX calls; those a learner uses are also in the 
 | --- | --- | --- |
 | `block_spacedeck_get_queue` | `study` | Next cards in one course or across all courses: due cards first, then new cards up to the daily limit, with the next interval for each rating |
 | `block_spacedeck_submit_review` | `study` | Record a rating (1 Again to 4 Easy) and return when the card comes back |
-| `block_spacedeck_import_cards` | `managecards` or `submitcards` | Add cards from a list or CSV / Anki text; learners suggest up to 10 cards for approval |
+| `block_spacedeck_import_cards` | `managecards` or `submitcards` | Add cards from a list, CSV / Anki text or Moodle XML; learners suggest up to 10 cards for approval |
+| `block_spacedeck_import_questions` | `managecards` | Turn the questions of a question bank category into cards, skipping questions already in the deck |
 | `block_spacedeck_flag_card` | `study` | Report a card as unclear, wrong or other, with an optional note |
 | `block_spacedeck_vote_card` | `study` | Vote for a classmate's suggested card, or take the vote back |
 | `block_spacedeck_get_suggestions` | `study` | Suggested cards waiting for votes or approval, most voted first |
@@ -121,7 +128,8 @@ Teachers open **Manage deck** from the block. The page has four tabs:
   learner progress; delete removes the card, its progress and its reports. Personal cards built from quiz mistakes are
   not listed and follow the quiz review settings.
 - **Reports:** problems learners reported, with their note. Close a report, edit the card or hide it.
-- **Import:** paste cards or choose a CSV or tab separated file. Rows that cannot be added are listed with the reason.
+- **Import:** turn a question bank category into cards, with an optional tag for all of them, or paste cards or
+  choose a CSV, tab separated or Moodle XML file. Questions and rows that cannot be added are listed with the reason.
 - **Class memory:** the report above. Teachers without editing rights see only this tab.
 
 ## Data stored
@@ -133,6 +141,8 @@ Teachers open **Manage deck** from the block. The page has four tabs:
 | `block_spacedeck_logs` | One row per rating, used for streaks and the class report |
 | `block_spacedeck_votes` | Learner upvotes on suggested cards |
 | `block_spacedeck_flags` | Problems learners report on a card |
+
+Pictures on teacher cards are stored as course files of the block (`front` and `back` areas, one item per card).
 
 Removing the block from a course, or deleting the course, deletes that course's cards and the progress learners made
 on them. Deleting a user removes their progress and personal cards.
@@ -148,7 +158,6 @@ in each course. Deletion removes all of it; cards a teacher wrote stay in the co
 
 ## Roadmap
 
-- Turn question bank categories and Moodle XML files into teacher cards
 - Tag filter in the focus session
 - Dark mode screenshots
 

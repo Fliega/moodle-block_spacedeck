@@ -20,6 +20,7 @@ namespace block_spacedeck\backup;
 
 use backup;
 use backup_controller;
+use block_spacedeck\local\card_files;
 use block_spacedeck\local\deck;
 use restore_controller;
 use restore_dbops;
@@ -106,7 +107,14 @@ final class restore_test extends \advanced_testcase {
         ]);
         $section = $DB->get_field('course_sections', 'id', ['course' => $course->id, 'section' => 1]);
 
-        $curated = $deckgen->create_card(['courseid' => $course->id, 'sectionid' => $section, 'fronthtml' => 'Teacher']);
+        $curated = $deckgen->create_card(['courseid' => $course->id, 'sectionid' => $section,
+            'fronthtml' => 'Teacher <img src="@@PLUGINFILE@@/cell.png" alt="">']);
+        card_files::add(
+            \context_course::instance((int)$course->id),
+            (int)$curated->id,
+            card_files::AREA_FRONT,
+            ['/cell.png' => 'picture']
+        );
         $deckgen->create_card(['courseid' => $course->id, 'source' => deck::SOURCE_QUIZ, 'ownerid' => $learner->id,
             'creatorid' => 0]);
         $deckgen->create_card(['courseid' => $course->id, 'source' => deck::SOURCE_STUDENT, 'creatorid' => $learner->id]);
@@ -168,6 +176,17 @@ final class restore_test extends \advanced_testcase {
 
         $cards = $DB->get_records('block_spacedeck_cards', ['courseid' => $newcourseid]);
         $this->assertCount(2, $cards);
+        $teacher = $DB->get_record('block_spacedeck_cards', ['courseid' => $newcourseid, 'source' => deck::SOURCE_CURATED]);
+        $file = get_file_storage()->get_file(
+            \context_course::instance($newcourseid)->id,
+            'block_spacedeck',
+            card_files::AREA_FRONT,
+            $teacher->id,
+            '/',
+            'cell.png'
+        );
+        $this->assertNotFalse($file);
+        $this->assertSame('picture', $file->get_content());
         foreach ($cards as $card) {
             $this->assertSame(deck::STATUS_ACTIVE, $card->status);
             $this->assertNull($card->ownerid);

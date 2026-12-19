@@ -2,6 +2,20 @@
 
 All notable changes to SpaceDeck are listed here.
 
+## 0.6.0-beta
+
+Cards from the question bank and Moodle XML.
+
+- Import tab: pick a question category and turn its questions into teacher cards. The latest ready version of each
+  question is used; questions already in the deck are skipped, so the import can be run again after adding questions.
+  Categories of the course, its quizzes and question banks, and the shared banks above it are offered.
+- Moodle XML question files import from a file or pasted text: multiple choice, true or false, short answer,
+  numerical, matching, gap select, drag and drop into text and embedded answer (Cloze) questions. Questions without
+  one right answer to show (essay, description, drag and drop onto an image) are listed as skipped.
+- Pictures on cards: question pictures are copied to the card, and the card editor now takes pictures and files.
+  They come along in course backups, learner data exports and are deleted with the card.
+- Cards from questions carry the question's tags plus an optional tag chosen at import.
+
 ## 0.5.0-beta
 
 Tests, screenshots and the first beta.

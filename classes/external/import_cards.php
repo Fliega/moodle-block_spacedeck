@@ -33,7 +33,8 @@ use stdClass;
 /**
  * Web service adding cards to a course deck.
  *
- * Teachers add cards straight to the deck, from a list or from CSV or Anki tab separated text. Learners in a deck
+ * Teachers add cards straight to the deck, from a list, from CSV or Anki tab separated text, or from a Moodle XML
+ * question file. Learners in a deck
  * that takes learner cards suggest up to ten cards at a time, which wait for approval or for enough votes.
  *
  * @package    block_spacedeck
@@ -63,13 +64,14 @@ class import_cards extends external_api {
             ),
             'content' => new external_value(
                 PARAM_RAW,
-                'CSV or tab separated text: front, back, optional tags and section number. Teachers only',
+                'CSV or tab separated text (front, back, optional tags and section number) or a Moodle XML question file. ' .
+                    'Teachers only',
                 VALUE_DEFAULT,
                 ''
             ),
             'format' => new external_value(
                 PARAM_ALPHA,
-                'Format of content: ' . card_importer::FORMAT_CSV . ' or ' . card_importer::FORMAT_TSV,
+                'Format of content: ' . implode(', ', card_importer::FORMATS),
                 VALUE_DEFAULT,
                 card_importer::FORMAT_CSV
             ),
@@ -81,7 +83,7 @@ class import_cards extends external_api {
      *
      * @param int $courseid Course.
      * @param array $cards Cards to add.
-     * @param string $content CSV or tab separated text.
+     * @param string $content CSV or tab separated text, or Moodle XML.
      * @param string $format Format of the text.
      * @return array
      * @throws invalid_parameter_exception When both or neither of cards and content are given, or the format is unknown.
@@ -160,21 +162,21 @@ class import_cards extends external_api {
     }
 
     /**
-     * Cards from CSV or tab separated text, after checking the format and size.
+     * Cards from CSV, tab separated text or Moodle XML, after checking the format and size.
      *
      * @param card_importer $importer Importer of the course.
      * @param string $content Text.
      * @param string $format Format of the text.
      * @return array[] Cards keyed by record number.
      * @throws invalid_parameter_exception When the format is unknown.
-     * @throws moodle_exception When the text is too large.
+     * @throws moodle_exception When the text is too large, or not a Moodle XML question file in that format.
      */
     private static function parse_content(card_importer $importer, string $content, string $format): array {
-        if (!in_array($format, [card_importer::FORMAT_CSV, card_importer::FORMAT_TSV], true)) {
+        if (!in_array($format, card_importer::FORMATS, true)) {
             throw new invalid_parameter_exception('Unknown format.');
         }
-        if (strlen($content) > card_importer::MAX_CONTENT_BYTES) {
-            $limit = display_size(card_importer::MAX_CONTENT_BYTES);
+        if (strlen($content) > card_importer::max_bytes($format)) {
+            $limit = display_size(card_importer::max_bytes($format));
             throw new moodle_exception('error_importtoolarge', 'block_spacedeck', '', $limit);
         }
         return $importer->parse($content, $format);
