@@ -25,7 +25,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['awaitingapproval'] = '{$a} learner cards waiting for your approval';
+$string['awaitingapproval'] = 'Learner cards waiting for your approval: {$a}';
 $string['blocktitle'] = 'SpaceDeck Mastery';
 $string['config_dashboardnote'] = 'On the Dashboard this block adds up the cards due in all your courses. Deck settings are made in each course.';
 $string['config_deck'] = 'Deck';
@@ -69,12 +69,12 @@ What happens if I change this? A higher target brings cards back sooner, so lear
 $string['config_tuning'] = 'Fine tuning';
 $string['counter_due'] = 'Due today';
 $string['counter_new'] = 'New today';
-$string['dashboardmore'] = 'And {$a} more courses with cards due.';
-$string['dashboardtotal'] = '{$a} cards due across your courses';
+$string['dashboardmore'] = 'Other courses with cards due: {$a}';
+$string['dashboardtotal'] = 'Cards due across your courses: {$a}';
 $string['error_freezeorder'] = 'The pause must end after it starts.';
 $string['error_freezepair'] = 'Set both the start and the end of the pause, or neither.';
 $string['error_newperday'] = 'Enter a number from 0 to {$a}.';
-$string['examcountdown'] = 'Exam in {$a} days';
+$string['examcountdown'] = 'Days until the exam: {$a}';
 $string['frozennotice'] = 'The deck is paused for an exam. Your progress is saved and nothing counts as missed.';
 $string['frozenteacher'] = 'The deck is paused for learners';
 $string['mode_auto'] = 'Quiz mistakes only';
