@@ -88,7 +88,8 @@
     border: 1px solid var(--bs-border-color);
 }
 
-/* Class memory heat: level 0 is forgotten within a day, level 4 lasts more than two months. */
+/* Class memory heat: level 0 is forgotten within a day, level 4 lasts more than two months. The in-between steps
+   are mixed from the solid colours so the scale reads the same in light and dark mode. */
 .block-spacedeck-heat {
     display: inline-block;
     width: .85rem;
@@ -104,7 +105,7 @@
 }
 
 .block-spacedeck-heat-1 {
-    background-color: var(--bs-danger-border-subtle);
+    background-color: color-mix(in srgb, var(--bs-danger) 50%, var(--bs-warning));
 }
 
 .block-spacedeck-heat-2 {
@@ -112,7 +113,7 @@
 }
 
 .block-spacedeck-heat-3 {
-    background-color: var(--bs-success-border-subtle);
+    background-color: color-mix(in srgb, var(--bs-success) 60%, var(--bs-warning));
 }
 
 .block-spacedeck-heat-4 {

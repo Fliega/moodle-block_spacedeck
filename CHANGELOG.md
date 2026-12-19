@@ -2,6 +2,14 @@
 
 All notable changes to SpaceDeck are listed here.
 
+## Unreleased
+
+- Behat feature for the Dashboard block: courses with cards due, one review across courses, and a focus session
+  without course filters. New Behat generator entity `block_spacedeck > memory states`.
+- Class memory colour scale: the in-between steps are mixed from the solid colours, so the scale reads the same in
+  dark mode (the subtle border colours were almost invisible there).
+- README screenshots retaken on Moodle 5.3 in light and dark mode, with the import tab and the tag filter.
+
 ## 0.7.0-beta
 
 Tag filter in the focus session.

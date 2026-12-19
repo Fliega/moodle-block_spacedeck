@@ -110,4 +110,19 @@ class block_spacedeck_generator extends testing_block_generator {
         $state->id = (int)$DB->insert_record('block_spacedeck_state', $state);
         return $state;
     }
+
+    /**
+     * Give a learner a studied memory state for a card, from a record as Behat passes it.
+     *
+     * @param array $record cardid, userid, nextdue and optional lastreview.
+     * @return stdClass State record.
+     */
+    public function create_memory_state(array $record): stdClass {
+        return $this->create_state(
+            (int)$record['cardid'],
+            (int)$record['userid'],
+            (int)$record['nextdue'],
+            (int)($record['lastreview'] ?? 0)
+        );
+    }
 }
