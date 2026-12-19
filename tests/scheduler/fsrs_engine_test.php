@@ -28,6 +28,7 @@ namespace block_spacedeck\scheduler;
  * @author     Fliega
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \block_spacedeck\scheduler\fsrs_engine
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(fsrs_engine::class)]
 final class fsrs_engine_test extends \basic_testcase {

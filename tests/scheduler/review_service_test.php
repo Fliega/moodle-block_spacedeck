@@ -28,6 +28,8 @@ use block_spacedeck\local\deck;
  * @author     Fliega
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \block_spacedeck\scheduler\review_service
+ * @covers     \block_spacedeck\event\card_reviewed
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(review_service::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(card_reviewed::class)]

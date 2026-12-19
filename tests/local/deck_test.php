@@ -25,6 +25,7 @@ namespace block_spacedeck\local;
  * @author     Fliega
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \block_spacedeck\local\deck
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(deck::class)]
 final class deck_test extends \advanced_testcase {

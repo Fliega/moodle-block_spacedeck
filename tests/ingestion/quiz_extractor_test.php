@@ -32,6 +32,8 @@ use stdClass;
  * @author     Fliega
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \block_spacedeck\ingestion\quiz_extractor
+ * @covers     \block_spacedeck\observer\quiz_observer
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(quiz_extractor::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\block_spacedeck\observer\quiz_observer::class)]
@@ -124,6 +126,8 @@ final class quiz_extractor_test extends \advanced_testcase {
      */
     public function test_submission_queues_extraction(): void {
         $this->resetAfterTest();
+        // Observers that wait for the end of a transaction only run when the test is not wrapped in one.
+        $this->preventResetByRollback();
         [, $learner, $quiz] = $this->create_setup();
         $this->attempt($quiz, $learner, 'False');
         $tasks = \core\task\manager::get_adhoc_tasks(extract_attempt::class);
@@ -155,10 +159,8 @@ final class quiz_extractor_test extends \advanced_testcase {
     public function test_card_waits_for_review_release(): void {
         global $DB;
         $this->resetAfterTest();
-        [$course, $learner, $quiz] = $this->create_setup([
-            'reviewrightanswer' => display_options::AFTER_CLOSE,
-            'timeclose' => time() + DAYSECS,
-        ]);
+        [$course, $learner, $quiz] = $this->create_setup(['timeclose' => time() + DAYSECS]);
+        $DB->set_field('quiz', 'reviewrightanswer', display_options::AFTER_CLOSE, ['id' => $quiz->id]);
         quiz_extractor::process_attempt($this->attempt($quiz, $learner, 'False'));
         $card = $DB->get_record('block_spacedeck_cards', ['courseid' => $course->id], '*', MUST_EXIST);
         $this->assertSame(deck::STATUS_PENDING, $card->status);
