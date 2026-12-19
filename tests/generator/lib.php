@@ -23,4 +23,74 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class block_spacedeck_generator extends testing_block_generator {
+    /**
+     * Add a SpaceDeck block to a course and clear the cached course settings.
+     *
+     * @param int $courseid Course.
+     * @param array $config Block settings to store.
+     * @return stdClass Block instance record.
+     */
+    public function create_course_deck(int $courseid, array $config = []): stdClass {
+        $block = $this->create_instance([
+            'parentcontextid' => context_course::instance($courseid)->id,
+            'configdata' => base64_encode(serialize((object)$config)),
+        ]);
+        \block_spacedeck\local\deck::purge_course_config($courseid);
+        return $block;
+    }
+
+    /**
+     * Create a card.
+     *
+     * @param array $record Card fields; courseid is required.
+     * @return stdClass Card record.
+     */
+    public function create_card(array $record): stdClass {
+        global $DB;
+        $now = time();
+        $card = (object)($record + [
+            'source' => 'curated',
+            'creatorid' => 2,
+            'fronthtml' => 'Front',
+            'fronthtmlformat' => FORMAT_HTML,
+            'backhtml' => 'Back',
+            'backhtmlformat' => FORMAT_HTML,
+            'status' => 'active',
+            'votes' => 0,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+        $card->id = (int)$DB->insert_record('block_spacedeck_cards', $card);
+        return $card;
+    }
+
+    /**
+     * Give a learner a studied memory state for a card.
+     *
+     * @param int $cardid Card.
+     * @param int $userid Learner.
+     * @param int $nextdue When the card is next due.
+     * @param int $lastreview When it was last rated.
+     * @return stdClass State record.
+     */
+    public function create_state(int $cardid, int $userid, int $nextdue, int $lastreview = 0): stdClass {
+        global $DB;
+        $lastreview = $lastreview ?: $nextdue - 4 * DAYSECS;
+        $state = (object)[
+            'userid' => $userid,
+            'cardid' => $cardid,
+            'difficulty' => 5,
+            'stability' => 4,
+            'retrievability' => 0.9,
+            'reps' => 2,
+            'lapses' => 0,
+            'state' => 'review',
+            'lastreview' => $lastreview,
+            'nextdue' => $nextdue,
+            'timecreated' => $lastreview,
+            'timemodified' => $lastreview,
+        ];
+        $state->id = (int)$DB->insert_record('block_spacedeck_state', $state);
+        return $state;
+    }
 }

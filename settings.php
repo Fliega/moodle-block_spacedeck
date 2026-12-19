@@ -79,4 +79,13 @@ if ($ADMIN->fulltree) {
         PARAM_INT,
         4
     ));
+
+    $settings->add(new admin_setting_configtext(
+        'block_spacedeck/promotevotes',
+        get_string('settings_promotevotes', 'block_spacedeck'),
+        get_string('settings_promotevotes_desc', 'block_spacedeck'),
+        3,
+        PARAM_INT,
+        4
+    ));
 }

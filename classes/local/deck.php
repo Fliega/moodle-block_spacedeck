@@ -16,6 +16,7 @@
 
 namespace block_spacedeck\local;
 
+use block_spacedeck\scheduler\fsrs_engine;
 use cache;
 use context_course;
 use stdClass;
@@ -61,6 +62,9 @@ class deck {
 
     /** @var string Card is hidden from learners. */
     public const STATUS_HIDDEN = 'hidden';
+
+    /** @var string[] Kinds of problem a learner can report on a card. */
+    public const FLAG_REASONS = ['unclear', 'wrong', 'other'];
 
     /** @var float Lowest target retention a teacher can pick. */
     public const RETENTION_MIN = 0.80;
@@ -193,7 +197,29 @@ class deck {
     }
 
     /**
+     * Tags of a card as a list.
+     *
+     * @param string $tags Comma separated tags as stored.
+     * @return string[]
+     */
+    public static function split_tags(string $tags): array {
+        return array_values(array_filter(array_map('trim', explode(',', $tags)), fn(string $tag): bool => $tag !== ''));
+    }
+
+    /**
+     * Votes that bring a learner's suggested card into the course deck without teacher approval.
+     *
+     * @return int Zero when only teachers approve suggestions.
+     */
+    public static function promote_votes(): int {
+        return max(0, (int)get_config('block_spacedeck', 'promotevotes'));
+    }
+
+    /**
      * Number of cards due for a learner in each of the given courses.
+     *
+     * Only counts cards from the sources of each course's deck mode, so the numbers match the study queue. Courses
+     * without a SpaceDeck block have no deck and are left out.
      *
      * @param int $userid Learner.
      * @param int[] $courseids Courses to include.
@@ -202,10 +228,17 @@ class deck {
      */
     public static function due_by_course(int $userid, array $courseids, int $now): array {
         global $DB;
-        if (!$courseids) {
+        $configs = [];
+        foreach ($courseids as $courseid) {
+            $config = self::course_config((int)$courseid);
+            if ($config !== null) {
+                $configs[(int)$courseid] = $config;
+            }
+        }
+        if (!$configs) {
             return [];
         }
-        [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'course');
+        [$sourcesql, $params] = self::sources_sql($configs);
         $params += ['userid' => $userid, 'owner' => $userid, 'now' => $now, 'active' => self::STATUS_ACTIVE];
         $sql = "SELECT c.courseid, COUNT(1) AS due
                   FROM {block_spacedeck_state} s
@@ -213,7 +246,7 @@ class deck {
                  WHERE s.userid = :userid
                    AND s.nextdue <= :now
                    AND c.status = :active
-                   AND c.courseid $insql
+                   AND $sourcesql
                    AND (c.ownerid IS NULL OR c.ownerid = :owner)
               GROUP BY c.courseid";
         $due = [];
@@ -221,6 +254,55 @@ class deck {
             $due[(int)$courseid] = (int)$count;
         }
         return $due;
+    }
+
+    /**
+     * SQL condition limiting cards to their course and the sources of that course's deck mode.
+     *
+     * @param stdClass[] $configs Resolved settings keyed by course id.
+     * @param string $alias Alias of block_spacedeck_cards in the query.
+     * @return array{0: string, 1: array} Condition and its named parameters. Matches nothing when $configs is empty.
+     */
+    public static function sources_sql(array $configs, string $alias = 'c'): array {
+        global $DB;
+        $bymode = [];
+        foreach ($configs as $courseid => $config) {
+            $bymode[$config->deckmode][] = (int)$courseid;
+        }
+        $parts = [];
+        $params = [];
+        foreach ($bymode as $mode => $courseids) {
+            [$coursesql, $courseparams] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'srccourse');
+            [$sourcesql, $sourceparams] = $DB->get_in_or_equal(self::sources_for_mode($mode), SQL_PARAMS_NAMED, 'srcname');
+            $parts[] = "($alias.courseid $coursesql AND $alias.source $sourcesql)";
+            $params += $courseparams + $sourceparams;
+        }
+        if (!$parts) {
+            return ['1 = 0', []];
+        }
+        return ['(' . implode(' OR ', $parts) . ')', $params];
+    }
+
+    /**
+     * How many more cards a learner may meet for the first time today in a course.
+     *
+     * A card counts as met when its first rating is logged, so the limit holds across devices and page loads. The day
+     * starts at midnight in the learner's time zone.
+     *
+     * @param int $userid Learner.
+     * @param int $courseid Course.
+     * @param stdClass $config Resolved settings of the course deck.
+     * @param int $now Current time.
+     * @return int
+     */
+    public static function new_remaining_today(int $userid, int $courseid, stdClass $config, int $now): int {
+        global $DB;
+        $met = $DB->count_records_select(
+            'block_spacedeck_logs',
+            'userid = :userid AND courseid = :courseid AND state = :new AND timecreated >= :since',
+            ['userid' => $userid, 'courseid' => $courseid, 'new' => fsrs_engine::STATE_NEW, 'since' => usergetmidnight($now)]
+        );
+        return max(0, (int)$config->newperday - $met);
     }
 
     /**
