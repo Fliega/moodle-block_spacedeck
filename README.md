@@ -8,7 +8,7 @@ SpaceDeck is a Moodle block that gives learners a short daily review of what the
 flashcards from the quiz questions each learner missed, adds the cards teachers write, and schedules every review with
 the FSRS memory model so cards come back just before they would be forgotten.
 
-> **Status: stable (1.0.0).** Covered by PHPUnit and Behat tests on Moodle 4.5 LTS to 5.3 and main, in light and
+> **Status: stable (1.0.1).** Covered by PHPUnit and Behat tests on Moodle 4.5 LTS to 5.3 and main, in light and
 > dark mode. Report problems through the issue tracker.
 
 ![The SpaceDeck block on a course page, with due and new cards, exam readiness and the study streak](docs/screenshots/widget.png)
@@ -18,7 +18,8 @@ the FSRS memory model so cards come back just before they would be forgotten.
 - **Four deck modes per course:** quiz mistakes and teacher cards (default), quiz mistakes only, teacher cards only, or
   teacher and learner cards with approval.
 - **Cards from quiz mistakes:** each question a learner scores below the mastery threshold becomes a personal card,
-  held back until the quiz review shows the right answer. Missing the question again refreshes the card.
+  held back until the quiz review shows the right answer. General feedback is added when the review shows it too.
+  Missing the question again refreshes the card once the review of that attempt is open.
 - **FSRS-5 scheduling:** every card comes back when the chance of remembering it drops to the target retention. With
   an exam date, reviews are brought forward so cards are fresh two days before the exam.
 - **Exam lockdown:** pause the deck with one switch or for a date window, so the deck can't be used during a supervised
@@ -117,11 +118,11 @@ All functions are available to AJAX calls; those a learner uses are also in the 
 | --- | --- | --- |
 | `block_spacedeck_get_queue` | `study` | Next cards in one course or across all courses: due cards first, then new cards up to the daily limit, with the next interval for each rating; optional section and tag filters in one course |
 | `block_spacedeck_submit_review` | `study` | Record a rating (1 Again to 4 Easy) and return when the card comes back |
-| `block_spacedeck_import_cards` | `managecards` or `submitcards` | Add cards from a list, CSV / Anki text or Moodle XML; learners suggest up to 10 cards for approval |
+| `block_spacedeck_import_cards` | `managecards` or `submitcards` | Add cards from a list, CSV / Anki text or Moodle XML; learners suggest up to 10 cards at a time for approval, and at most 50 of their cards can wait in a course |
 | `block_spacedeck_import_questions` | `managecards` | Turn the questions of a question bank category into cards, skipping questions already in the deck |
 | `block_spacedeck_flag_card` | `study` | Report a card as unclear, wrong or other, with an optional note |
 | `block_spacedeck_vote_card` | `study` | Vote for a classmate's suggested card, or take the vote back |
-| `block_spacedeck_get_suggestions` | `study` | Suggested cards waiting for votes or approval, most voted first |
+| `block_spacedeck_get_suggestions` | `study` | Suggested cards waiting for votes or approval, most voted first; none while the deck is paused |
 
 ## Using the deck page
 

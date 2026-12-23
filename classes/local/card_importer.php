@@ -64,6 +64,9 @@ class card_importer {
     /** @var int Most cards a learner can suggest at once. */
     public const MAX_SUGGESTIONS = 10;
 
+    /** @var int Most suggestions of one learner that can wait for approval in a course. */
+    public const MAX_WAITING_SUGGESTIONS = 50;
+
     /** @var int Course this importer adds cards to. */
     private int $courseid;
 

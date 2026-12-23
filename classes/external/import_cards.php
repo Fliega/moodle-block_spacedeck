@@ -129,6 +129,9 @@ class import_cards extends external_api {
         }
 
         [$valid, $errors] = $importer->check($cards);
+        if ($status === deck::STATUS_PENDING) {
+            self::require_room($courseid, (int)$USER->id, count($valid));
+        }
         $ids = $valid ? $importer->save($valid, $source, $status, (int)$USER->id, time()) : [];
         return [
             'created' => count($ids),
@@ -159,6 +162,29 @@ class import_cards extends external_api {
             throw new moodle_exception('error_nosuggestions', 'block_spacedeck');
         }
         return [deck::SOURCE_STUDENT, deck::STATUS_PENDING, card_importer::MAX_SUGGESTIONS];
+    }
+
+    /**
+     * Refuse suggestions that would leave a learner with too many cards waiting for approval in a course.
+     *
+     * @param int $courseid Course.
+     * @param int $userid Learner.
+     * @param int $new Number of cards to add.
+     * @return void
+     * @throws moodle_exception When there would be too many.
+     */
+    private static function require_room(int $courseid, int $userid, int $new): void {
+        global $DB;
+        $waiting = $DB->count_records('block_spacedeck_cards', [
+            'courseid' => $courseid,
+            'source' => deck::SOURCE_STUDENT,
+            'status' => deck::STATUS_PENDING,
+            'creatorid' => $userid,
+        ]);
+        if ($new && $waiting + $new > card_importer::MAX_WAITING_SUGGESTIONS) {
+            $limit = card_importer::MAX_WAITING_SUGGESTIONS;
+            throw new moodle_exception('error_toomanywaiting', 'block_spacedeck', '', $limit);
+        }
     }
 
     /**

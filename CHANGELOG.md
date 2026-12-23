@@ -2,6 +2,20 @@
 
 All notable changes to SpaceDeck are listed here.
 
+## 1.0.1
+
+Security and privacy fixes. Updating is recommended for every site.
+
+- A quiz card in the deck no longer changes because of an attempt whose review is still closed. The miss waits and
+  refreshes the card when the review shows the right answer. A card also never enters the deck with the answer of an
+  attempt that is not released yet.
+- Quiz cards show the general feedback of a question only when the quiz review shows it. Cards are written again when
+  they are released, so they follow the review settings of that moment.
+- During an exam pause, learners no longer get the list of suggested cards or the files on cards.
+- The section filter of the focus session no longer lists sections that are hidden from the learner.
+- At most 50 suggestions of one learner can wait for approval in a course.
+- A suggestion that a teacher hides at the moment of the deciding vote stays hidden.
+
 ## 1.0.0
 
 First stable release. Everything from the betas, plus:

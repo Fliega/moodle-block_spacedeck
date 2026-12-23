@@ -30,7 +30,8 @@ use block_spacedeck\local\deck;
 /**
  * Serve the files shown on shared cards.
  *
- * Teachers who manage the deck see the files of every card. Learners see them on the cards they may study or vote on.
+ * Teachers who manage the deck see the files of every card. Learners see them on the cards they may study or vote on,
+ * and not while the deck is paused.
  *
  * @param stdClass $course Course.
  * @param stdClass|null $birecord Block instance, null as card files live in the course context.
@@ -87,5 +88,7 @@ function block_spacedeck_can_see_card_files(stdClass $card, context $context, in
         return false;
     }
     $config = deck::course_config((int)$card->courseid);
-    return $config !== null && card_access::is_visible($card, $userid, $config);
+    return $config !== null
+        && !deck::is_frozen($config, time())
+        && card_access::is_visible($card, $userid, $config);
 }

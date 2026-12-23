@@ -252,6 +252,31 @@ class deck {
     }
 
     /**
+     * Bring a suggestion with enough votes into the deck, unless a teacher decided about it in the meantime.
+     *
+     * @param int $cardid Card.
+     * @param int $now Current time.
+     * @return bool Whether the card is in the deck now.
+     */
+    public static function promote_suggestion(int $cardid, int $now): bool {
+        global $DB;
+        // One statement, so a card that a teacher hides at the same moment stays hidden.
+        $DB->execute(
+            "UPDATE {block_spacedeck_cards}
+                SET status = :active, timemodified = :now
+              WHERE id = :id AND source = :source AND status = :pending",
+            [
+                'active' => self::STATUS_ACTIVE,
+                'now' => $now,
+                'id' => $cardid,
+                'source' => self::SOURCE_STUDENT,
+                'pending' => self::STATUS_PENDING,
+            ]
+        );
+        return $DB->record_exists('block_spacedeck_cards', ['id' => $cardid, 'status' => self::STATUS_ACTIVE]);
+    }
+
+    /**
      * Number of cards due for a learner in each of the given courses.
      *
      * Only counts cards from the sources of each course's deck mode, so the numbers match the study queue. Courses

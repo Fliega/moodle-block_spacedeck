@@ -119,6 +119,7 @@ $string['error_nosuggestions'] = 'This deck does not take cards from learners.';
 $string['error_ownvote'] = 'You cannot vote for your own card.';
 $string['error_questionnoanswer'] = '{$a}: this question has no right answer a card can show.';
 $string['error_questiontype'] = '{$a->name}: questions of type {$a->type} cannot become cards.';
+$string['error_toomanywaiting'] = 'Too many of your cards are waiting for approval. At most {$a} can wait at a time, so try again once your teacher has looked at them.';
 $string['error_unknownaction'] = 'Unknown action.';
 $string['error_wrongstatus'] = 'This action does not apply to the card in its current state. Reload the page and try again.';
 $string['error_xmlinvalid'] = 'This is not a Moodle XML question file. Export the questions from the question bank in Moodle XML format and try again.';

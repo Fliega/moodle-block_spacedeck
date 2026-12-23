@@ -264,14 +264,18 @@ class insights {
      * Display names of the sections of a course.
      *
      * @param int $courseid Course.
+     * @param bool $onlyvisible Whether to leave out sections the current user cannot open.
      * @return array<int, string> Names keyed by section id.
      */
-    public static function section_names(int $courseid): array {
+    public static function section_names(int $courseid, bool $onlyvisible = false): array {
         global $CFG;
         require_once($CFG->dirroot . '/course/lib.php');
         $names = [];
         $modinfo = get_fast_modinfo($courseid);
         foreach ($modinfo->get_section_info_all() as $section) {
+            if ($onlyvisible && !$section->uservisible) {
+                continue;
+            }
             $names[(int)$section->id] = get_section_name($courseid, $section);
         }
         return $names;

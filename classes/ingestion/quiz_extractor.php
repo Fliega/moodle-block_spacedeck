@@ -37,9 +37,11 @@ use stdClass;
  * Turns the questions a learner missed in a quiz into personal cards, and releases them once the quiz review allows.
  *
  * A question counts as missed when the learner scored less than the course mastery threshold of its marks. Each
- * learner has at most one card per question in a course: missing the question again refreshes the card and counts
+ * learner has at most one card per question in the deck: missing the question again refreshes the card and counts
  * as a lapse of what was learned. Cards stay pending until the quiz review settings show the learner both the
- * attempt and the right answer, so a deck can never reveal answers while a quiz is still open.
+ * attempt and the right answer, so a deck can never reveal answers while a quiz is still open. When the learner
+ * already studies a card of the question, a miss under a closed review waits in a second, pending card, and the card
+ * in the deck changes only once that review opens.
  *
  * @package    block_spacedeck
  * @author     Fliega
@@ -77,6 +79,8 @@ class quiz_extractor {
         $userid = (int)$attempt->userid;
         $settings = quiz_settings::create((int)$attempt->quiz, $userid);
         $released = self::is_released($settings->get_quiz(), $attempt);
+        $options = self::review_options($settings->get_quiz(), $attempt);
+        $withfeedback = (int)$options->generalfeedback === question_display_options::VISIBLE;
         $cm = $settings->get_cm();
         $context = context_course::instance($courseid);
         $quba = question_engine::load_questions_usage_by_activity((int)$attempt->uniqueid);
@@ -101,7 +105,7 @@ class quiz_extractor {
                 $card = (object)[
                     'fronthtml' => self::build_front($qa, $question),
                     'fronthtmlformat' => (int)$question->questiontextformat,
-                    'backhtml' => self::build_back($qa, $question, $context),
+                    'backhtml' => self::build_back($qa, $question, $context, $withfeedback),
                     'backhtmlformat' => FORMAT_HTML,
                 ];
                 self::save_card($source, $card, $released, $config, $context, $now);
@@ -128,21 +132,35 @@ class quiz_extractor {
         if ($attempt->state !== quiz_attempt::FINISHED) {
             return false;
         }
-        $when = quiz_attempt_state($quiz, $attempt);
-        if ($when === display_options::IMMEDIATELY_AFTER) {
-            $when = display_options::LATER_WHILE_OPEN;
-        }
-        $options = display_options::make_from_quiz($quiz, $when);
+        $options = self::review_options($quiz, $attempt);
         return !empty($options->attempt) && (int)$options->rightanswer === question_display_options::VISIBLE;
     }
 
     /**
-     * Activate pending quiz cards whose quiz review now shows the right answer.
+     * What the quiz review shows the learner now, leaving out the short window right after the attempt.
+     *
+     * @param stdClass $quiz Quiz settings with the learner's overrides applied.
+     * @param stdClass $attempt Row of quiz_attempts, finished.
+     * @return display_options
+     */
+    private static function review_options(stdClass $quiz, stdClass $attempt): display_options {
+        $when = quiz_attempt_state($quiz, $attempt);
+        if ($when === display_options::IMMEDIATELY_AFTER) {
+            $when = display_options::LATER_WHILE_OPEN;
+        }
+        return display_options::make_from_quiz($quiz, $when);
+    }
+
+    /**
+     * Bring pending quiz cards into the deck once their quiz review shows the right answer.
+     *
+     * The attempt is read again, so the cards follow the review settings and the grades of this moment. Cards wait
+     * while the course deck does not take cards from quizzes.
      *
      * Quizzes whose review can never show both the attempt and the right answer are skipped without loading them.
      * Cards whose attempt was deleted are hidden, as they can no longer be checked.
      *
-     * @return int Number of cards activated.
+     * @return int Number of cards released.
      */
     public static function release_pending_cards(): int {
         global $DB;
@@ -155,7 +173,7 @@ class quiz_extractor {
 
         $later = display_options::LATER_WHILE_OPEN | display_options::AFTER_CLOSE;
         $bits = $DB->sql_bitand($DB->sql_bitand('q.reviewattempt', 'q.reviewrightanswer'), $later);
-        $sql = "SELECT DISTINCT qa.id, qa.quiz, qa.userid, qa.state, qa.timefinish
+        $sql = "SELECT DISTINCT qa.id, qa.quiz, qa.userid, qa.state, qa.timefinish, q.course
                   FROM {block_spacedeck_cards} c
                   JOIN {quiz_attempts} qa ON qa.id = c.attemptid
                   JOIN {quiz} q ON q.id = qa.quiz
@@ -168,6 +186,9 @@ class quiz_extractor {
         $quizzes = [];
         $released = 0;
         foreach ($attempts as $attempt) {
+            if (self::quiz_deck_config((int)$attempt->course) === null) {
+                continue;
+            }
             $key = $attempt->quiz . '-' . $attempt->userid;
             if (!isset($quizzes[$key])) {
                 $quizzes[$key] = quiz_settings::create((int)$attempt->quiz, (int)$attempt->userid)->get_quiz();
@@ -177,8 +198,20 @@ class quiz_extractor {
             }
             $select = 'attemptid = :attemptid AND source = :source AND status = :pending';
             $where = ['attemptid' => (int)$attempt->id] + $params;
-            $released += $DB->count_records_select('block_spacedeck_cards', $select, $where);
-            $DB->set_field_select('block_spacedeck_cards', 'status', deck::STATUS_ACTIVE, $select, $where);
+            $waiting = $DB->count_records_select('block_spacedeck_cards', $select, $where);
+            try {
+                self::process_attempt((int)$attempt->id);
+            } catch (\Throwable $e) {
+                // One attempt that cannot be read must not hold back the cards of everybody else.
+                mtrace_exception($e);
+                continue;
+            }
+            $left = $DB->count_records_select('block_spacedeck_cards', $select, $where);
+            $released += $waiting - $left;
+            if ($left && self::is_released($quizzes[$key], $attempt)) {
+                // The attempt no longer has these questions, for example after a regrade with a newer version.
+                deck::delete_cards_where($select, $where);
+            }
         }
         return $released;
     }
@@ -203,6 +236,8 @@ class quiz_extractor {
     /**
      * Insert a new quiz card or refresh the learner's existing card for the same question.
      *
+     * While the review of the attempt is closed, only a pending card is written.
+     *
      * @param stdClass $source Course, learner, attempt, module, section and question of the card.
      * @param stdClass $card Front and back text with their formats.
      * @param bool $released Whether the quiz review already shows the right answer.
@@ -220,57 +255,115 @@ class quiz_extractor {
         int $now
     ): void {
         global $DB;
-        $existing = $DB->get_record('block_spacedeck_cards', [
+        $records = $DB->get_records('block_spacedeck_cards', [
             'courseid' => $source->courseid,
             'source' => deck::SOURCE_QUIZ,
             'ownerid' => $source->userid,
             'questionid' => $source->questionid,
-        ], '*', IGNORE_MULTIPLE);
+        ], 'id ASC');
+        $held = null;
+        $shown = null;
+        foreach ($records as $record) {
+            if ($record->status === deck::STATUS_PENDING) {
+                $held = $held ?? $record;
+            } else if ($shown === null || ($shown->status !== deck::STATUS_ACTIVE && $record->status === deck::STATUS_ACTIVE)) {
+                $shown = $record;
+            }
+        }
+        $isnewerheld = $held !== null && (int)$held->attemptid > $source->attemptid;
 
-        if (!$existing) {
-            $card->courseid = $source->courseid;
-            $card->sectionid = $source->sectionid;
-            $card->source = deck::SOURCE_QUIZ;
-            $card->ownerid = $source->userid;
-            $card->questionid = $source->questionid;
-            $card->cmid = $source->cmid;
-            $card->attemptid = $source->attemptid;
-            $card->creatorid = 0;
-            $card->status = $released ? deck::STATUS_ACTIVE : deck::STATUS_PENDING;
-            $card->votes = 0;
-            $card->timecreated = $now;
-            $card->timemodified = $now;
-            $card->id = $DB->insert_record('block_spacedeck_cards', $card);
-            card_created::create([
-                'context' => $context,
-                'objectid' => $card->id,
-                'userid' => 0,
-                'relateduserid' => $source->userid,
-                'other' => ['source' => deck::SOURCE_QUIZ, 'questionid' => $source->questionid, 'automatic' => true],
-            ])->trigger();
+        if (!$released) {
+            // The learner must not notice this attempt yet, so a card in the deck stays exactly as it is.
+            if ($isnewerheld || ($shown !== null && $source->attemptid <= (int)$shown->attemptid)) {
+                return;
+            }
+            if ($held !== null) {
+                self::update_card($held, $source, $card, deck::STATUS_PENDING, $now);
+            } else {
+                self::insert_card($source, $card, deck::STATUS_PENDING, $context, $now);
+            }
             return;
         }
 
-        $newerattempt = $source->attemptid > (int)$existing->attemptid;
-        $update = (object)['id' => (int)$existing->id];
-        if ($newerattempt || $source->attemptid === (int)$existing->attemptid) {
-            $update->cmid = $source->cmid;
-            $update->sectionid = $source->sectionid;
-            $update->attemptid = $source->attemptid;
-            $update->fronthtml = $card->fronthtml;
-            $update->fronthtmlformat = $card->fronthtmlformat;
-            $update->backhtml = $card->backhtml;
-            $update->backhtmlformat = $card->backhtmlformat;
+        if ($shown !== null && $held !== null && !$isnewerheld) {
+            deck::delete_cards_where('id = :id', ['id' => (int)$held->id]);
         }
-        if ($released && $existing->status === deck::STATUS_PENDING) {
-            $update->status = deck::STATUS_ACTIVE;
+        $target = $shown ?? ($isnewerheld ? null : $held);
+        if ($target === null) {
+            self::insert_card($source, $card, deck::STATUS_ACTIVE, $context, $now);
+            return;
         }
+        if ($source->attemptid < (int)$target->attemptid) {
+            return;
+        }
+        $status = $target->status === deck::STATUS_PENDING ? deck::STATUS_ACTIVE : (string)$target->status;
+        self::update_card($target, $source, $card, $status, $now);
+        if ($source->attemptid > (int)$target->attemptid) {
+            review_service::apply_lapse((int)$target->id, $source->userid, $now, $config);
+        }
+    }
+
+    /**
+     * Insert a quiz card.
+     *
+     * @param stdClass $source Course, learner, attempt, module, section and question of the card.
+     * @param stdClass $card Front and back text with their formats.
+     * @param string $status Status of the new card.
+     * @param context $context Course context.
+     * @param int $now Current time.
+     * @return void
+     */
+    private static function insert_card(stdClass $source, stdClass $card, string $status, context $context, int $now): void {
+        global $DB;
+        $record = clone $card;
+        $record->courseid = $source->courseid;
+        $record->sectionid = $source->sectionid;
+        $record->source = deck::SOURCE_QUIZ;
+        $record->ownerid = $source->userid;
+        $record->questionid = $source->questionid;
+        $record->cmid = $source->cmid;
+        $record->attemptid = $source->attemptid;
+        $record->creatorid = 0;
+        $record->status = $status;
+        $record->votes = 0;
+        $record->timecreated = $now;
+        $record->timemodified = $now;
+        $record->id = $DB->insert_record('block_spacedeck_cards', $record);
+        card_created::create([
+            'context' => $context,
+            'objectid' => $record->id,
+            'userid' => 0,
+            'relateduserid' => $source->userid,
+            'other' => ['source' => deck::SOURCE_QUIZ, 'questionid' => $source->questionid, 'automatic' => true],
+        ])->trigger();
+    }
+
+    /**
+     * Give a quiz card the content of another attempt.
+     *
+     * @param stdClass $existing Card record.
+     * @param stdClass $source Course, learner, attempt, module, section and question of the card.
+     * @param stdClass $card Front and back text with their formats.
+     * @param string $status Status of the card from now on.
+     * @param int $now Current time.
+     * @return void
+     */
+    private static function update_card(
+        stdClass $existing,
+        stdClass $source,
+        stdClass $card,
+        string $status,
+        int $now
+    ): void {
+        global $DB;
+        $update = clone $card;
+        $update->id = (int)$existing->id;
+        $update->cmid = $source->cmid;
+        $update->sectionid = $source->sectionid;
+        $update->attemptid = $source->attemptid;
+        $update->status = $status;
         $update->timemodified = $now;
         $DB->update_record('block_spacedeck_cards', $update);
-
-        if ($newerattempt) {
-            review_service::apply_lapse((int)$existing->id, $source->userid, $now, $config);
-        }
     }
 
     /**
@@ -317,21 +410,27 @@ class quiz_extractor {
     }
 
     /**
-     * Answer side: the right answer and the general feedback of the question.
+     * Answer side: the right answer and, when the review shows it, the general feedback of the question.
      *
      * @param question_attempt $qa Question attempt.
      * @param question_definition $question Question as attempted.
      * @param context $context Course context.
+     * @param bool $withfeedback Whether the quiz review shows the general feedback.
      * @return string HTML.
      */
-    private static function build_back(question_attempt $qa, question_definition $question, context $context): string {
+    private static function build_back(
+        question_attempt $qa,
+        question_definition $question,
+        context $context,
+        bool $withfeedback
+    ): string {
         $parts = [];
         $rightanswer = $qa->get_right_answer_summary();
         if ($rightanswer !== null && trim((string)$rightanswer) !== '') {
             $parts[] = html_writer::tag('p', s($rightanswer), ['class' => 'block-spacedeck-rightanswer']);
         }
         $feedback = (string)($question->generalfeedback ?? '');
-        if (!html_is_blank($feedback)) {
+        if ($withfeedback && !html_is_blank($feedback)) {
             $feedback = $qa->rewrite_pluginfile_urls($feedback, 'question', 'generalfeedback', $question->id);
             $parts[] = html_writer::div(format_text($feedback, (int)$question->generalfeedbackformat, [
                 'context' => $context,

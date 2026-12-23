@@ -166,4 +166,57 @@ final class feedback_test extends \advanced_testcase {
         $this->expectExceptionMessage(get_string('error_cardnotfound', 'block_spacedeck'));
         vote_card::execute((int)$card->id);
     }
+
+    /**
+     * Suggestions, which show answers, are not listed while the deck is paused.
+     *
+     * @return void
+     */
+    public function test_no_suggestions_while_paused(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $learner = $generator->create_user();
+        $count = [];
+        foreach ([0, 1] as $paused) {
+            $course = $generator->create_course();
+            $generator->enrol_user($learner->id, $course->id, 'student');
+            $deckgen->create_course_deck((int)$course->id, [
+                'deckmode' => deck::MODE_COLLABORATIVE,
+                'freezenow' => $paused,
+            ]);
+            $deckgen->create_card([
+                'courseid' => $course->id,
+                'source' => deck::SOURCE_STUDENT,
+                'status' => deck::STATUS_PENDING,
+            ]);
+            $this->setUser($learner);
+            $count[$paused] = count(external_api::clean_returnvalue(
+                get_suggestions::execute_returns(),
+                get_suggestions::execute((int)$course->id)
+            )['cards']);
+        }
+        $this->assertSame([0 => 1, 1 => 0], $count);
+    }
+
+    /**
+     * Votes bring only a waiting suggestion into the deck, never one a teacher has hidden.
+     *
+     * @return void
+     */
+    public function test_promotion_respects_teacher_decision(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course();
+        $record = ['courseid' => $course->id, 'source' => deck::SOURCE_STUDENT];
+        $hidden = $deckgen->create_card($record + ['status' => deck::STATUS_HIDDEN]);
+        $waiting = $deckgen->create_card($record + ['status' => deck::STATUS_PENDING]);
+
+        $this->assertFalse(deck::promote_suggestion((int)$hidden->id, time()));
+        $this->assertSame(deck::STATUS_HIDDEN, $DB->get_field('block_spacedeck_cards', 'status', ['id' => $hidden->id]));
+        $this->assertTrue(deck::promote_suggestion((int)$waiting->id, time()));
+        $this->assertSame(deck::STATUS_ACTIVE, $DB->get_field('block_spacedeck_cards', 'status', ['id' => $waiting->id]));
+    }
 }

@@ -76,6 +76,37 @@ final class output_test extends \advanced_testcase {
     }
 
     /**
+     * The section filter leaves out sections that are hidden from the learner.
+     *
+     * @return void
+     */
+    public function test_section_filter_hides_hidden_sections(): void {
+        global $CFG, $DB, $PAGE;
+        require_once($CFG->dirroot . '/course/lib.php');
+        $this->resetAfterTest();
+        $output = $PAGE->get_renderer('core');
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['numsections' => 3], ['createsections' => true]);
+        $student = $generator->create_and_enrol($course, 'student');
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $generator->get_plugin_generator('block_spacedeck')->create_course_deck((int)$course->id);
+        $section = $DB->get_record('course_sections', ['course' => $course->id, 'section' => 2], '*', MUST_EXIST);
+        course_update_section($course, $section, ['name' => 'Secret exam topics', 'visible' => 0]);
+        $config = deck::course_config((int)$course->id);
+        $names = function (\stdClass $user) use ($course, $config, $output): array {
+            $this->setUser($user);
+            $widget = new block_widget((int)$course->id, (int)$user->id, $config, time());
+            return array_column($widget->export_for_template($output)['focus']['sections'], 'name');
+        };
+
+        $listed = $names($student);
+        $this->assertCount(3, $listed);
+        $this->assertNotContains('Secret exam topics', $listed);
+        $this->assertContains('Secret exam topics', $names($teacher));
+        $this->assertContains('Secret exam topics', \block_spacedeck\local\insights::section_names((int)$course->id));
+    }
+
+    /**
      * On the Dashboard the widget adds up cards due in every course and lists the courses.
      *
      * @return void
