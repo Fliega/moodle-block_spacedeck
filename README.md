@@ -1,193 +1,181 @@
-# SpaceDeck for Moodle (`block_spacedeck`)
+# SpaceDeck for Moodle
 
-[![Moodle Plugin CI](https://github.com/Fliega/moodle-block_spacedeck/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-block_spacedeck/actions/workflows/ci.yml)
-![Moodle 4.5 to 5.3+](https://img.shields.io/badge/Moodle-4.5%20to%205.3%2B-f98012)
-![License GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
+A block that gives learners a short daily review of flashcards. Cards come from quiz questions a learner missed and from
+teachers, and reviews are scheduled with the FSRS memory model.
 
-SpaceDeck is a Moodle block that gives learners a short daily review of what they are about to forget. It builds
-flashcards from the quiz questions each learner missed, adds the cards teachers write, and schedules every review with
-the FSRS memory model so cards come back just before they would be forgotten.
+[![CI](https://github.com/Fliega/moodle-block_spacedeck/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fliega/moodle-block_spacedeck/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Fliega/moodle-block_spacedeck?include_prereleases&label=release)](https://github.com/Fliega/moodle-block_spacedeck/releases)
+![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-f98012)
+[![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-> **Status: stable (1.0.1).** Covered by PHPUnit and Behat tests on Moodle 4.5 LTS to 5.3 and main, in light and
-> dark mode. Report problems through the issue tracker.
+[Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) · [Teacher
+guide](docs/teacher-guide.md) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
 
-![The SpaceDeck block on a course page, with due and new cards, exam readiness and the study streak](docs/screenshots/widget.png)
+![SpaceDeck block on a course page with due and new cards, exam readiness, exam countdown and study streak](docs/screenshots/widget.png)
+
+## Overview
+
+Quiz mistakes are usually reviewed once, right after the attempt, and then forgotten. SpaceDeck turns each question a
+learner missed into a personal flashcard, adds the cards written by teachers, and brings every card back when the
+estimated chance of remembering it drops to a target value.
+
+The block works on course pages and on the Dashboard. It uses the question bank, the quiz review options, the File API,
+backup and the Privacy API of Moodle. It needs no external services and loads no scripts from other servers.
 
 ## Features
 
-- **Four deck modes per course:** quiz mistakes and teacher cards (default), quiz mistakes only, teacher cards only, or
-  teacher and learner cards with approval.
-- **Cards from quiz mistakes:** each question a learner scores below the mastery threshold becomes a personal card,
-  held back until the quiz review shows the right answer. General feedback is added when the review shows it too.
-  Missing the question again refreshes the card once the review of that attempt is open.
-- **FSRS-5 scheduling:** every card comes back when the chance of remembering it drops to the target retention. With
-  an exam date, reviews are brought forward so cards are fresh two days before the exam.
-- **Exam lockdown:** pause the deck with one switch or for a date window, so the deck can't be used during a supervised
-  exam. Progress is kept.
-- **Course sidebar:** cards due today and new cards for today, an exam readiness bar (the chance of recalling each
-  card of the course today), a study streak and an exam countdown. Teachers also see the deck mode, the pause state,
-  learner cards waiting for approval and open reports.
-- **Review in the sidebar:** flip and rate up to five cards without leaving the course page. Rating buttons show when
-  the card would come back (Again, Hard, Good, Easy). Cards load only when the learner starts, so course pages stay
-  fast.
-- **Focus session:** a full-screen modal with section and tag filters, maths and media through the usual Moodle
-  filters, and keyboard shortcuts: Space or Enter shows the answer, 1 to 4 rate, E reports a problem.
-- **Dashboard:** one list of cards due across every enrolled course, with the same player and focus session.
-- **Deck page for teachers:** write and edit cards with pictures, approve or hide learner suggestions, close learner
-  reports, delete cards, and import cards from the question bank, Moodle XML, CSV or Anki text.
-- **Class memory report:** topics (card tags, or sections for untagged cards) ranked by how fast the class forgets
-  them, with mean memory length, how often learned cards are forgotten, and a colour scale. Topics studied by fewer
-  than three learners are left out.
-- **Moodle App:** the block shows a card deck in the app; swipe left for Again and right for Good once the answer is
-  shown.
-- **Cards from the question bank:** pick a question category of the course, its quizzes and question banks, or the
-  shared banks above it, and each question becomes a teacher card: the question (with the choices of multiple choice
-  questions and blanks for gaps) on the front, the right answer and general feedback on the back, pictures included.
-  Running it again adds only new questions.
-- **Card import:** Moodle XML question files (multiple choice, true or false, short answer, numerical, matching, gap
-  select, drag and drop into text and embedded answers), or CSV and Anki tab separated text with front, back, tags and
-  section number, up to 500 cards at once.
-- **Learner suggestions:** in the teacher and learner card mode, learners suggest cards from the sidebar and vote on
-  each other's.
-  A suggestion joins the deck when a teacher approves it or when it reaches the site's vote threshold.
-- **Backup and restore:** the deck travels with course backups, imports and duplicates; learner progress comes along
-  when user data is included.
-- **Light and dark mode:** uses Bootstrap 5.3 colour tokens only, and follows the Moodle 5.3 colour mode.
-- **Works offline:** no external services, CDNs or tracking.
+### Studying
+
+- Review of up to five cards in the block, without leaving the course page, with the ratings Again, Hard, Good and Easy
+  and the next interval of each
+- Focus session in a full-screen dialogue with filters for sections and tags, formulas and media, and keyboard shortcuts
+- Exam readiness (the estimated chance of recalling each card of the course today), study streak and exam countdown
+- On the Dashboard, one list of due cards across all enrolled courses
+- Card view in the Moodle App; swiping left rates a card Again, swiping right rates it Good
+
+### Cards
+
+- Four deck modes for each course: quiz mistakes and teacher cards (default), quiz mistakes only, teacher cards only, or
+  teacher and learner cards with approval
+- Personal cards from quiz questions scored below the mastery threshold. A card is held back until the quiz review shows
+  the right answer.
+- Cards from question bank categories, including pictures. Running the import again adds only new questions.
+- Import from Moodle XML, CSV and tab separated text exported from Anki, up to 500 cards at once
+- Suggestions by learners, which join the deck when a teacher approves them or when enough classmates vote for them
+
+### Scheduling and exams
+
+- FSRS-5 scheduling with a target retention for each course
+- With an exam date, reviews are brought forward to two days before the exam where a card would otherwise fall below the
+  target retention
+- Exam lockdown: the deck is paused with one switch or for a period, so that it cannot be used during a supervised exam.
+  Progress is kept.
+
+### Teaching
+
+- Deck page to write, edit, approve, hide and delete cards and to close problem reports from learners
+- Class memory report that ranks topics by how fast the class forgets them. Topics studied by fewer than three learners
+  are left out.
 
 ## Screenshots
 
-Every screen follows the Moodle colour mode. Light mode on the left, dark mode on the right.
+The block follows the colour mode of Moodle 5.3.
 
 | Light | Dark |
 | --- | --- |
-| ![The sidebar block with due and new cards, exam readiness, exam countdown and study streak](docs/screenshots/widget.png) | ![The sidebar block in dark mode](docs/screenshots/widget-dark.png) |
-| ![A card with its answer shown in the sidebar and the four rating buttons with their next intervals](docs/screenshots/inline-review.png) | ![Reviewing a card in the sidebar in dark mode](docs/screenshots/inline-review-dark.png) |
-| ![The focus session filtered to the Energy tag, with the answer side of a card and keyboard hints on the rating buttons](docs/screenshots/focus-session.png) | ![The focus session in dark mode](docs/screenshots/focus-session-dark.png) |
-| ![The deck page listing cards with their topic, status and approve, edit, hide and delete buttons](docs/screenshots/deck-page.png) | ![The deck page in dark mode](docs/screenshots/deck-page-dark.png) |
-| ![The import tab with a question bank category to turn into cards, and the file and pasted text import below](docs/screenshots/import.png) | ![The import tab in dark mode](docs/screenshots/import-dark.png) |
-| ![The class memory report ranking topics by how fast the class forgets them](docs/screenshots/class-memory.png) | ![The class memory report in dark mode](docs/screenshots/class-memory-dark.png) |
+| ![Card with its answer in the block and four rating buttons with their next intervals](docs/screenshots/inline-review.png) | ![Review of a card in the block in dark mode](docs/screenshots/inline-review-dark.png) |
+| ![Focus session filtered by a tag, with the answer side of a card](docs/screenshots/focus-session.png) | ![Focus session in dark mode](docs/screenshots/focus-session-dark.png) |
+| ![Deck page listing cards with their topic, status and actions](docs/screenshots/deck-page.png) | ![Deck page in dark mode](docs/screenshots/deck-page-dark.png) |
+| ![Import tab with a question bank category and the import of files and pasted text](docs/screenshots/import.png) | ![Import tab in dark mode](docs/screenshots/import-dark.png) |
+| ![Class memory report ranking topics by how fast the class forgets them](docs/screenshots/class-memory.png) | ![Class memory report in dark mode](docs/screenshots/class-memory-dark.png) |
+| ![Block with due and new cards, exam readiness and study streak](docs/screenshots/widget.png) | ![Block in dark mode](docs/screenshots/widget-dark.png) |
 
-<p align="center"><img src="docs/screenshots/moodle-app.svg" width="300" alt="Mockup of the block in the Moodle App: a card with swipe hints and the four rating buttons"></p>
+**Moodle App** (drawing, not a screen capture)
 
-## Requirements
+<img src="docs/screenshots/moodle-app.svg" width="260" alt="Drawing of the block in the Moodle App: a card with swipe hints and the four rating buttons">
 
-- Moodle 4.5 LTS to 5.3, and Moodle main (6.0dev)
-- PHP 8.1 or later
+## Compatibility
+
+| | |
+| --- | --- |
+| Component | `block_spacedeck` |
+| Install path | `blocks/spacedeck` |
+| Moodle | 4.5 LTS to 5.3 LTS |
+| PHP | 8.1 or later, as required by the Moodle release |
+| Databases | PostgreSQL and MariaDB (tested) |
+| Release | 1.0.1 (stable) |
+| Dependencies | None |
 
 ## Installation
 
-1. Download the latest `block_spacedeck-v<version>.zip` from the
-   [releases page](https://github.com/Fliega/moodle-block_spacedeck/releases).
-2. In Moodle, go to **Site administration > Plugins > Install plugins** and upload the zip, or extract it to
-   `blocks/spacedeck` (on Moodle 5.1 and later: `public/blocks/spacedeck`).
-3. Visit **Site administration > Notifications** to finish the installation.
+1. Download the ZIP file from the [releases page](https://github.com/Fliega/moodle-block_spacedeck/releases) and upload
+   it under *Site administration > Plugins > Install plugins*. Alternatively, copy the plugin to `blocks/spacedeck`
+   (`public/blocks/spacedeck` in Moodle 5.1 and later).
+2. Open *Site administration > Notifications* and complete the installation.
+3. In a course, turn editing on and add the block *SpaceDeck*.
 
 ## Configuration
 
-**Site defaults:** **Site administration > Plugins > Blocks > SpaceDeck**
+*Site administration > Plugins > Blocks > SpaceDeck*
 
-| Setting | Default | What it does |
+| Setting | Default | Purpose |
 | --- | --- | --- |
-| Enable SpaceDeck | On | When off, the block shows nothing. Cards and progress are kept. |
-| Where cards come from | Quiz mistakes and teacher cards | Deck mode for new blocks. |
-| Target retention | 90% | Chance a learner still remembers a card when it comes back. |
-| Mastery threshold | 80% | Questions scored below this share of their marks become cards. |
-| New cards a day | 10 | Most new cards a learner meets each day. |
-| Votes to add a learner card | 3 | Votes that bring a suggested card into the deck. 0 means teachers approve every card. |
+| Enable SpaceDeck | On | If off, the block shows nothing. Cards and progress are kept. |
+| Where cards come from | Quiz mistakes and teacher cards | Deck mode for new blocks |
+| Target retention | 90% | Chance that a learner still remembers a card when it comes back |
+| Mastery threshold | 80% | Questions scored below this share of their marks become cards |
+| New cards a day | 10 | Most new cards a learner meets each day (0 to 100) |
+| Votes to add a learner card | 3 | Votes that bring a suggested card into the deck. With 0, teachers approve every card. |
 
-**In a course:** turn editing on, add the **SpaceDeck** block and open its settings. Deck mode, target retention and
-exam date are shown first; exam lockdown and fine tuning are folded away with safe defaults.
+Teachers can change the deck mode, target retention, mastery threshold and new cards a day in the settings of the block,
+and set the exam date and the exam lockdown there. The [teacher guide](docs/teacher-guide.md) describes the deck page
+and the import formats.
 
 ## Capabilities
 
 | Capability | Default roles | Purpose |
 | --- | --- | --- |
-| `block/spacedeck:addinstance` | Editing teacher, Manager | Add the block to a course |
+| `block/spacedeck:addinstance` | Editing teacher, manager | Add the block to a course |
 | `block/spacedeck:myaddinstance` | Authenticated user | Add the block to the Dashboard |
-| `block/spacedeck:study` | Student, Teacher, Editing teacher, Manager | Study the course deck |
-| `block/spacedeck:submitcards` | Student, Teacher, Editing teacher, Manager | Suggest cards in the learner card mode |
-| `block/spacedeck:managecards` | Editing teacher, Manager | Open the deck page: write, import, approve, hide and delete cards, close reports |
-| `block/spacedeck:viewanalytics` | Teacher, Editing teacher, Manager | See the class memory report |
+| `block/spacedeck:study` | Student, teachers, manager | Study the deck of the course |
+| `block/spacedeck:submitcards` | Student, teachers, manager | Suggest cards in the mode with learner cards |
+| `block/spacedeck:managecards` | Editing teacher, manager | Write, import, approve, hide and delete cards, close reports |
+| `block/spacedeck:viewanalytics` | Non-editing teacher, editing teacher, manager | View the class memory report |
 
 ## Web services
 
-All functions are available to AJAX calls; those a learner uses are also in the Moodle App service.
+All functions are available to AJAX calls. Those marked with "App" are also part of the Moodle App service.
 
-| Function | Capability | Purpose |
-| --- | --- | --- |
-| `block_spacedeck_get_queue` | `study` | Next cards in one course or across all courses: due cards first, then new cards up to the daily limit, with the next interval for each rating; optional section and tag filters in one course |
-| `block_spacedeck_submit_review` | `study` | Record a rating (1 Again to 4 Easy) and return when the card comes back |
-| `block_spacedeck_import_cards` | `managecards` or `submitcards` | Add cards from a list, CSV / Anki text or Moodle XML; learners suggest up to 10 cards at a time for approval, and at most 50 of their cards can wait in a course |
-| `block_spacedeck_import_questions` | `managecards` | Turn the questions of a question bank category into cards, skipping questions already in the deck |
-| `block_spacedeck_flag_card` | `study` | Report a card as unclear, wrong or other, with an optional note |
-| `block_spacedeck_vote_card` | `study` | Vote for a classmate's suggested card, or take the vote back |
-| `block_spacedeck_get_suggestions` | `study` | Suggested cards waiting for votes or approval, most voted first; none while the deck is paused |
+| Function | Capability | App | Purpose |
+| --- | --- | --- | --- |
+| `block_spacedeck_get_queue` | `study` | Yes | Next cards in one course or across all courses, with the next interval for each rating |
+| `block_spacedeck_submit_review` | `study` | Yes | Record a rating (1 Again to 4 Easy) and return when the card comes back |
+| `block_spacedeck_import_cards` | `managecards` or `submitcards` | No | Add cards from a list, CSV or Anki text, or Moodle XML; learners suggest cards |
+| `block_spacedeck_import_questions` | `managecards` | No | Turn the questions of a question bank category into cards |
+| `block_spacedeck_flag_card` | `study` | Yes | Report a card as unclear, wrong or other, with an optional note |
+| `block_spacedeck_vote_card` | `study` | Yes | Vote for a suggested card, or take the vote back |
+| `block_spacedeck_get_suggestions` | `study` | Yes | Suggested cards waiting for votes or approval; none while the deck is paused |
 
-## Using the deck page
+## Security and privacy
 
-Teachers open **Manage deck** from the block. The page has four tabs:
+- The Privacy API is implemented. Exports include the cards, memory states, reviews, votes and problem reports of a
+  learner in each course. Deletion removes all of it; cards written by a teacher stay in the course without an author.
+- Cards from quiz mistakes follow the review options of the quiz. The right answer and the general feedback appear on a
+  card only when the quiz review shows them.
+- While a deck is paused, learners cannot open cards, suggestions or the files on cards.
+- Learners can suggest up to 10 cards at a time, and at most 50 suggestions of one learner can wait for approval in a
+  course.
+- The block contacts no external services and contains no tracking.
 
-- **Cards:** every shared card with filters for cards in the deck, waiting suggestions and hidden cards. Hide keeps
-  learner progress; delete removes the card, its progress and its reports. Personal cards built from quiz mistakes are
-  not listed and follow the quiz review settings.
-- **Reports:** problems learners reported, with their note. Close a report, edit the card or hide it.
-- **Import:** turn a question bank category into cards, with an optional tag for all of them, or paste cards or
-  choose a CSV, tab separated or Moodle XML file. Questions and rows that cannot be added are listed with the reason.
-- **Class memory:** the report above. Teachers without editing rights see only this tab.
+**Deletion:** removing the block from a course, or deleting the course, deletes the cards of that course and the
+progress of the learners. Deleting a user removes their progress and personal cards.
 
-## Data stored
+## Backup and restore
 
-| Table | Contents |
-| --- | --- |
-| `block_spacedeck_cards` | Cards with their course, section, source and status |
-| `block_spacedeck_state` | Memory state per learner and card (difficulty, stability, next review) |
-| `block_spacedeck_logs` | One row per rating, used for streaks and the class report |
-| `block_spacedeck_votes` | Learner upvotes on suggested cards |
-| `block_spacedeck_flags` | Problems learners report on a card |
+Course backups include teacher cards and learner cards that are already in the deck. With user data they also include
+personal cards from quiz mistakes, waiting suggestions, memory states, reviews, votes and problem reports. The exam date
+and the pause period move with the start date of the course.
 
-Pictures on teacher cards are stored as course files of the block (`front` and `back` areas, one item per card).
+## Known limitations
 
-Removing the block from a course, or deleting the course, deletes that course's cards and the progress learners made
-on them. Deleting a user removes their progress and personal cards.
-
-Course backups include teacher cards and learner cards already in the deck. With user data they also include personal
-cards from quiz mistakes, waiting suggestions, memory states, reviews, votes and reports. The exam date and pause
-window move with the course start date.
-
-## Privacy
-
-SpaceDeck implements the Privacy API. Data export includes a learner's cards, memory state, reviews, votes and flags
-in each course. Deletion removes all of it; cards a teacher wrote stay in the course without an author.
+- Pictures on personal cards from quiz mistakes are not copied and do not survive a restore to another site.
+- All courses use the default FSRS weights. They are not adjusted to the review history of a course.
+- Questions and rows that cannot be converted are not imported. The import lists them with the reason.
 
 ## Roadmap
 
-- Fit the FSRS weights to each course from its own review log
-- Copy the pictures of personal quiz cards, so they survive a restore to another site
-- A Report Builder source for card and review data
+- FSRS weights for each course, fitted to its own review log
+- Copies of the pictures on personal quiz cards, so that they survive a restore to another site
+- A report builder source for card and review data
 
-## Running the tests
+## Support and contributing
 
-SpaceDeck ships PHPUnit tests (`tests/`) and Behat features (`tests/behat/`) for the sidebar block, the Dashboard,
-the focus session keyboard shortcuts and filters, learner reports and suggestions, and every tab of the deck page,
-including the question bank and Moodle XML import. From the Moodle root:
-
-```bash
-vendor/bin/phpunit --testsuite block_spacedeck_testsuite
-vendor/bin/behat --config <behat dataroot>/behatrun/behat/behat.yml --tags @block_spacedeck
-```
-
-Behat scenarios can create decks, cards and learner memory states with `the following "block_spacedeck > decks"
-exist`, `the following "block_spacedeck > cards" exist` and `the following "block_spacedeck > memory states" exist`
-(card front, user and `nextdue`, which takes `##yesterday##` style dates), and open the deck page with
-`I am on the "<course>" "block_spacedeck > Manage deck" page` (also `Reports`, `Import` and `Class memory`).
+- Questions, bug reports and feature requests: [SUPPORT.md](SUPPORT.md)
+- Security problems: [SECURITY.md](SECURITY.md)
+- Development and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Version history: [CHANGELOG.md](CHANGELOG.md)
 
 ## License
 
-Copyright 2026 Fliega ([github.com/Fliega](https://github.com/Fliega)).
-
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
-License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
-version. See [LICENSE](LICENSE).
-
-Use at your own risk.
+Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the [GNU General Public License v3 or
+later](LICENSE). Provided without warranty; use at your own risk.
