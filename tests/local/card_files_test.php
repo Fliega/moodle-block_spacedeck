@@ -123,4 +123,29 @@ final class card_files_test extends \advanced_testcase {
         set_config('enabled', 0, 'block_spacedeck');
         $this->assertFalse(block_spacedeck_can_see_card_files($load($personal), $context, (int)$classmate->id));
     }
+
+    /**
+     * During an exam pause only people who manage the deck see card files.
+     *
+     * @return void
+     */
+    public function test_no_card_files_while_paused(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/blocks/spacedeck/lib.php');
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $learner = $generator->create_and_enrol($course, 'student');
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $deckgen->create_course_deck((int)$course->id, ['freezenow' => 1]);
+        $context = context_course::instance((int)$course->id);
+        $id = $deckgen->create_card(['courseid' => $course->id])->id;
+        $card = $DB->get_record('block_spacedeck_cards', ['id' => $id], '*', MUST_EXIST);
+
+        $this->setUser($learner);
+        $this->assertFalse(block_spacedeck_can_see_card_files($card, $context, (int)$learner->id));
+        $this->setUser($teacher);
+        $this->assertTrue(block_spacedeck_can_see_card_files($card, $context, (int)$teacher->id));
+    }
 }

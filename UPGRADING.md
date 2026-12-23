@@ -2,6 +2,16 @@
 
 Notes for developers and site administrators moving between versions of SpaceDeck.
 
+## 1.0.1
+
+- No database changes.
+- A learner can have two quiz cards of one question for a while: the one in the deck, and a pending one that waits for
+  the review of a later attempt. Pending quiz cards wait while the course deck does not take cards from quizzes.
+- `block_spacedeck_get_suggestions` returns no cards while the deck is paused, and `block_spacedeck_import_cards`
+  refuses suggestions with the new error `error_toomanywaiting`.
+- `\block_spacedeck\local\insights::section_names()` has a new optional argument that leaves out sections the current
+  user cannot open. New `\block_spacedeck\local\deck::promote_suggestion()`.
+
 ## 1.0.0
 
 - No database or API changes. Maturity is now stable.

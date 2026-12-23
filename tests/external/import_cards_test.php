@@ -199,4 +199,43 @@ final class import_cards_test extends \advanced_testcase {
         $this->expectExceptionMessage(get_string('error_nosuggestions', 'block_spacedeck'));
         $this->call((int)$course->id, [['fronthtml' => 'Q', 'backhtml' => 'A']]);
     }
+
+    /**
+     * Only a limited number of suggestions of one learner can wait in a course.
+     *
+     * @return void
+     */
+    public function test_learner_waiting_limit(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course();
+        $learner = $generator->create_and_enrol($course, 'student');
+        $classmate = $generator->create_and_enrol($course, 'student');
+        $deckgen->create_course_deck((int)$course->id, ['deckmode' => deck::MODE_COLLABORATIVE]);
+        for ($i = 1; $i < card_importer::MAX_WAITING_SUGGESTIONS; $i++) {
+            $deckgen->create_card([
+                'courseid' => $course->id,
+                'source' => deck::SOURCE_STUDENT,
+                'status' => deck::STATUS_PENDING,
+                'creatorid' => $learner->id,
+            ]);
+        }
+        $card = ['fronthtml' => 'Q', 'backhtml' => 'A'];
+        $mine = ['courseid' => $course->id, 'creatorid' => $learner->id];
+
+        $this->setUser($learner);
+        try {
+            $this->call((int)$course->id, [$card, $card]);
+            $this->fail('Suggestions above the limit must be refused.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_toomanywaiting', $e->errorcode);
+        }
+        $this->assertSame(card_importer::MAX_WAITING_SUGGESTIONS - 1, $DB->count_records('block_spacedeck_cards', $mine));
+        $this->assertSame(1, $this->call((int)$course->id, [$card])['created']);
+
+        $this->setUser($classmate);
+        $this->assertSame(1, $this->call((int)$course->id, [$card])['created']);
+    }
 }

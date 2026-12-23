@@ -131,7 +131,7 @@ class block_widget implements renderable, templatable {
             'cansuggest' => in_array(deck::SOURCE_STUDENT, deck::sources_for_mode($config->deckmode), true)
                 && has_capability('block/spacedeck:submitcards', $context),
             'focus' => $this->focus_data(
-                insights::section_names($this->courseid),
+                insights::section_names($this->courseid, !has_capability('block/spacedeck:managecards', $context)),
                 deck::study_tags($this->userid, $this->courseid, $config),
                 $context
             ),

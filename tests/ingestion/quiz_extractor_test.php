@@ -208,4 +208,142 @@ final class quiz_extractor_test extends \advanced_testcase {
         $this->assertEquals(1, $state->lapses);
         $this->assertLessThan(10, (float)$state->stability);
     }
+
+    /**
+     * Second quiz of the course with the same question, whose review shows the right answer only after it closes.
+     *
+     * @param stdClass $course Course.
+     * @param int $questionid Question.
+     * @return stdClass Quiz.
+     */
+    private function create_exam(stdClass $course, int $questionid): stdClass {
+        global $DB;
+        $exam = $this->getDataGenerator()->create_module('quiz', [
+            'course' => $course->id,
+            'sumgrades' => 1,
+            'timeclose' => time() + DAYSECS,
+        ]);
+        quiz_add_quiz_question($questionid, $exam);
+        $DB->set_field('quiz', 'reviewrightanswer', display_options::AFTER_CLOSE, ['id' => $exam->id]);
+        return $exam;
+    }
+
+    /**
+     * A miss under a closed review leaves the card in the deck alone until that review opens.
+     *
+     * @return void
+     */
+    public function test_unreleased_miss_leaves_active_card(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learner, $quiz] = $this->create_setup();
+        $practice = $this->attempt($quiz, $learner, 'False');
+        quiz_extractor::process_attempt($practice);
+        $card = $DB->get_record('block_spacedeck_cards', ['courseid' => $course->id], '*', MUST_EXIST);
+        $DB->set_field('block_spacedeck_cards', 'backhtml', 'Answer of the practice quiz', ['id' => $card->id]);
+        $this->getDataGenerator()->get_plugin_generator('block_spacedeck')
+            ->create_state((int)$card->id, (int)$learner->id, time() + 5 * DAYSECS);
+        $before = $DB->get_record('block_spacedeck_cards', ['id' => $card->id], '*', MUST_EXIST);
+        $state = $DB->get_record('block_spacedeck_state', ['cardid' => $card->id], '*', MUST_EXIST);
+
+        $exam = $this->create_exam($course, (int)$card->questionid);
+        $attemptid = $this->attempt($exam, $learner, 'False');
+        quiz_extractor::process_attempt($attemptid);
+        quiz_extractor::process_attempt($attemptid);
+        $this->assertSame(0, quiz_extractor::release_pending_cards());
+        $this->assertEquals($before, $DB->get_record('block_spacedeck_cards', ['id' => $card->id]));
+        $this->assertEquals($state, $DB->get_record('block_spacedeck_state', ['cardid' => $card->id]));
+        $active = ['courseid' => $course->id, 'status' => deck::STATUS_ACTIVE];
+        $this->assertSame(1, $DB->count_records('block_spacedeck_cards', $active));
+
+        $DB->set_field('quiz', 'timeclose', time() - 1, ['id' => $exam->id]);
+        $this->assertSame(1, quiz_extractor::release_pending_cards());
+        $after = $DB->get_record('block_spacedeck_cards', ['courseid' => $course->id], '*', MUST_EXIST);
+        $this->assertEquals($card->id, $after->id);
+        $this->assertSame(deck::STATUS_ACTIVE, $after->status);
+        $this->assertEquals($attemptid, $after->attemptid);
+        $this->assertStringNotContainsString('Answer of the practice quiz', $after->backhtml);
+        $lapsed = $DB->get_record('block_spacedeck_state', ['cardid' => $card->id], '*', MUST_EXIST);
+        $this->assertSame(fsrs_engine::STATE_RELEARNING, $lapsed->state);
+        $this->assertLessThan((int)$state->nextdue, (int)$lapsed->nextdue);
+    }
+
+    /**
+     * Closing the review again after the first release keeps a regrade out of the card.
+     *
+     * @return void
+     */
+    public function test_review_closed_again(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learner, $quiz] = $this->create_setup();
+        $attemptid = $this->attempt($quiz, $learner, 'False');
+        quiz_extractor::process_attempt($attemptid);
+        $DB->set_field('block_spacedeck_cards', 'backhtml', 'First answer', ['courseid' => $course->id]);
+
+        $DB->set_field('quiz', 'reviewrightanswer', 0, ['id' => $quiz->id]);
+        quiz_extractor::process_attempt($attemptid);
+        $card = $DB->get_record('block_spacedeck_cards', ['courseid' => $course->id], '*', MUST_EXIST);
+        $this->assertSame('First answer', $card->backhtml);
+        $this->assertSame(deck::STATUS_ACTIVE, $card->status);
+    }
+
+    /**
+     * A released attempt does not bring the waiting card of a later, unreleased attempt into the deck.
+     *
+     * @return void
+     */
+    public function test_released_attempt_keeps_later_miss_waiting(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learner, $quiz] = $this->create_setup();
+        $practice = $this->attempt($quiz, $learner, 'False');
+        $questionid = (int)$DB->get_field_sql(
+            'SELECT qa.questionid
+               FROM {question_attempts} qa
+               JOIN {quiz_attempts} a ON a.uniqueid = qa.questionusageid
+              WHERE a.id = ?',
+            [$practice]
+        );
+        $examattempt = $this->attempt($this->create_exam($course, $questionid), $learner, 'False');
+
+        quiz_extractor::process_attempt($examattempt);
+        quiz_extractor::process_attempt($practice);
+        $status = fn(int $attemptid): string => (string)$DB->get_field(
+            'block_spacedeck_cards',
+            'status',
+            ['courseid' => $course->id, 'attemptid' => $attemptid],
+            MUST_EXIST
+        );
+        $this->assertSame(deck::STATUS_ACTIVE, $status($practice));
+        $this->assertSame(deck::STATUS_PENDING, $status($examattempt));
+    }
+
+    /**
+     * General feedback is on the card only when the quiz review shows it.
+     *
+     * @return void
+     */
+    public function test_general_feedback_follows_review(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $feedback = 'You should have selected true.';
+        [$course, $learner, $quiz] = $this->create_setup();
+        $DB->set_field('quiz', 'reviewgeneralfeedback', 0, ['id' => $quiz->id]);
+        quiz_extractor::process_attempt($this->attempt($quiz, $learner, 'False'));
+        $back = $DB->get_field('block_spacedeck_cards', 'backhtml', ['courseid' => $course->id], MUST_EXIST);
+        $this->assertStringContainsString('True', $back);
+        $this->assertStringNotContainsString($feedback, $back);
+
+        // A waiting card is written again on release, with what the review shows then.
+        [$course, $learner, $quiz] = $this->create_setup(['timeclose' => time() + DAYSECS]);
+        $DB->set_field('quiz', 'reviewrightanswer', display_options::AFTER_CLOSE, ['id' => $quiz->id]);
+        $DB->set_field('quiz', 'reviewgeneralfeedback', display_options::LATER_WHILE_OPEN, ['id' => $quiz->id]);
+        quiz_extractor::process_attempt($this->attempt($quiz, $learner, 'False'));
+        $DB->set_field('quiz', 'timeclose', time() - 1, ['id' => $quiz->id]);
+        $this->assertSame(1, quiz_extractor::release_pending_cards());
+        $card = $DB->get_record('block_spacedeck_cards', ['courseid' => $course->id], '*', MUST_EXIST);
+        $this->assertSame(deck::STATUS_ACTIVE, $card->status);
+        $this->assertStringNotContainsString($feedback, $card->backhtml);
+    }
 }

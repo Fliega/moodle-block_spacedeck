@@ -79,14 +79,10 @@ class vote_card extends external_api {
         $changed = self::apply_vote($cardid, $userid, $vote, $now);
 
         $votes = $DB->count_records('block_spacedeck_votes', ['cardid' => $cardid]);
-        $update = (object)['id' => $cardid, 'votes' => $votes];
+        $DB->set_field('block_spacedeck_cards', 'votes', $votes, ['id' => $cardid]);
         $threshold = deck::promote_votes();
-        $promoted = $card->status === deck::STATUS_PENDING && $threshold > 0 && $votes >= $threshold;
-        if ($promoted) {
-            $update->status = deck::STATUS_ACTIVE;
-            $update->timemodified = $now;
-        }
-        $DB->update_record('block_spacedeck_cards', $update);
+        $promoted = $card->status === deck::STATUS_PENDING && $threshold > 0 && $votes >= $threshold
+            && deck::promote_suggestion($cardid, $now);
 
         if ($changed) {
             card_voted::create([

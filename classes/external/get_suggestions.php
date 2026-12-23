@@ -56,7 +56,7 @@ class get_suggestions extends external_api {
     }
 
     /**
-     * Waiting suggestions, most voted first.
+     * Waiting suggestions, most voted first. The list is empty while the deck is paused.
      *
      * @param int $courseid Course.
      * @return array
@@ -71,7 +71,7 @@ class get_suggestions extends external_api {
 
         $open = in_array(deck::SOURCE_STUDENT, deck::sources_for_mode($config->deckmode), true);
         $result = ['open' => $open, 'promotevotes' => deck::promote_votes(), 'cards' => []];
-        if (!$open) {
+        if (!$open || deck::is_frozen($config, time())) {
             return $result;
         }
         $sql = "SELECT c.id, c.fronthtml, c.fronthtmlformat, c.backhtml, c.backhtmlformat, c.tags, c.votes, c.creatorid,
