@@ -89,6 +89,10 @@ class quiz_extractor {
         foreach ($quba->get_slots() as $slot) {
             $qa = $quba->get_question_attempt($slot);
             $fraction = $qa->get_fraction();
+            if ($fraction === null && $qa->get_state()->is_gave_up()) {
+                // The quiz counts a question left blank as zero marks.
+                $fraction = 0.0;
+            }
             if ($fraction === null || $qa->get_max_mark() <= 0) {
                 continue;
             }

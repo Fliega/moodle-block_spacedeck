@@ -101,6 +101,7 @@ $string['done_edit'] = 'Card saved.';
 $string['done_hide'] = 'Card hidden. Learners keep their progress if you show it again.';
 $string['done_resolve'] = 'Reports closed.';
 $string['done_show'] = 'Card shown again.';
+$string['editcard'] = 'Edit card';
 $string['error_cardnotfound'] = 'This card is not available. It may have been removed or hidden by your teacher.';
 $string['error_deckpaused'] = 'The deck is paused for an exam. Your progress is saved; try again when the pause ends.';
 $string['error_disabled'] = 'SpaceDeck is turned off on this site.';

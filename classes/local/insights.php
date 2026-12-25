@@ -265,7 +265,7 @@ class insights {
      *
      * @param int $courseid Course.
      * @param bool $onlyvisible Whether to leave out sections the current user cannot open.
-     * @return array<int, string> Names keyed by section id.
+     * @return array<int, string> Names as plain text, keyed by section id.
      */
     public static function section_names(int $courseid, bool $onlyvisible = false): array {
         global $CFG;
@@ -276,7 +276,7 @@ class insights {
             if ($onlyvisible && !$section->uservisible) {
                 continue;
             }
-            $names[(int)$section->id] = get_section_name($courseid, $section);
+            $names[(int)$section->id] = html_entity_decode(get_section_name($courseid, $section), ENT_QUOTES, 'UTF-8');
         }
         return $names;
     }

@@ -2,6 +2,14 @@
 
 All notable changes to SpaceDeck are listed here.
 
+## 1.0.2
+
+- Teachers can edit a card again. The page ended with an error before.
+- Questions left blank in a quiz become cards too, because the quiz counts them as zero marks.
+- A note in a report about a card may contain text such as "x<y".
+- Names of tags, topics and courses with characters such as `&` are shown correctly, and Arabic names no longer mix with the
+  date in the list of reports.
+
 ## 1.0.1
 
 Security and privacy fixes. Updating is recommended for every site.
