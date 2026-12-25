@@ -52,8 +52,8 @@ class flag_card extends external_api {
             'cardid' => new external_value(PARAM_INT, 'Card reported'),
             'reason' => new external_value(PARAM_ALPHA, 'Kind of problem: ' . implode(', ', deck::FLAG_REASONS)),
             'details' => new external_value(
-                PARAM_TEXT,
-                'Optional note for the teacher, up to ' . self::MAX_DETAILS . ' characters',
+                PARAM_RAW,
+                'Optional note for the teacher as plain text, up to ' . self::MAX_DETAILS . ' characters',
                 VALUE_DEFAULT,
                 ''
             ),

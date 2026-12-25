@@ -75,6 +75,8 @@ final class feedback_test extends \advanced_testcase {
         $this->assertSame($first['flagid'], $second['flagid']);
         $flag = $DB->get_record('block_spacedeck_flags', ['id' => $first['flagid']], '*', MUST_EXIST);
         $this->assertSame('wrong', $flag->reason);
+        flag_card::execute((int)$card->id, 'wrong', 'Should be x<y');
+        $this->assertSame('Should be x<y', $DB->get_field('block_spacedeck_flags', 'details', ['id' => $first['flagid']]));
         $this->assertCount(2, $events);
         $this->assertInstanceOf(card_flagged::class, $events[0]);
 

@@ -139,7 +139,9 @@ class get_queue extends external_api {
             $engines[$cardcourse] ??= new fsrs_engine((float)$config->targetretention);
             $names[$cardcourse] ??= util::format_string(
                 get_course($cardcourse)->fullname,
-                context_course::instance($cardcourse)
+                context_course::instance($cardcourse),
+                true,
+                ['escape' => false]
             );
             $exported = self::export_card($card, $engines[$cardcourse], (int)$config->examdate, $now);
             $cards[] = ['coursename' => $names[$cardcourse]] + $exported;
@@ -252,7 +254,10 @@ class get_queue extends external_api {
             'fronthtmlformat' => $frontformat,
             'backhtml' => $back,
             'backhtmlformat' => $backformat,
-            'tags' => array_map(fn(string $tag): string => util::format_string($tag, $context), $tags),
+            'tags' => array_map(
+                fn(string $tag): string => util::format_string($tag, $context, true, ['escape' => false]),
+                $tags
+            ),
             'isnew' => $memory === null,
             'state' => $memory === null ? fsrs_engine::STATE_NEW : $memory->state,
             'nextdue' => $memory === null ? 0 : $memory->nextdue,

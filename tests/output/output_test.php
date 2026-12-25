@@ -134,6 +134,52 @@ final class output_test extends \advanced_testcase {
     }
 
     /**
+     * Names with special characters are escaped once.
+     *
+     * @return void
+     */
+    public function test_special_characters(): void {
+        global $DB, $PAGE;
+        $this->resetAfterTest();
+        $output = $PAGE->get_renderer('core');
+        $generator = $this->getDataGenerator()->get_plugin_generator('block_spacedeck');
+        $course = $this->getDataGenerator()->create_course(['fullname' => 'Speed & style', 'numsections' => 1]);
+        $DB->set_field('course_sections', 'name', 'Q & A', ['course' => $course->id, 'section' => 1]);
+        rebuild_course_cache((int)$course->id, true);
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $generator->create_course_deck((int)$course->id);
+        $sectionid = (int)$DB->get_field('course_sections', 'id', ['course' => $course->id, 'section' => 1]);
+        $card = $generator->create_card(['courseid' => $course->id, 'tags' => 'R & D', 'sectionid' => $sectionid]);
+        $generator->create_state((int)$card->id, (int)$teacher->id, time() - 60);
+        $this->setUser($teacher);
+        $context = context_course::instance((int)$course->id);
+        $PAGE->set_url('/blocks/spacedeck/manage_deck.php', ['courseid' => $course->id]);
+        $PAGE->set_context($context);
+        $config = deck::course_config((int)$course->id);
+
+        $page = new manage_page($context, $config, new moderation((int)$course->id, (int)$teacher->id), 'cards', 'all', 0);
+        $row = $page->export_for_template($output);
+        $html = $output->render_from_template('block_spacedeck/manage_deck', $row);
+        $this->assertStringContainsString('R &amp; D', $html);
+        $this->assertStringContainsString('Q &amp; A', $html);
+        $this->assertStringNotContainsString('&amp;amp;', $html);
+
+        $data = (new block_widget(0, (int)$teacher->id, null, time()))->export_for_template($output);
+        $this->assertSame(['Speed & style'], array_column($data['courses'], 'name'));
+    }
+
+    /**
+     * The headings of the card form exist.
+     *
+     * @return void
+     */
+    public function test_card_form_headings(): void {
+        foreach (['addcard', 'editcard'] as $identifier) {
+            $this->assertTrue(get_string_manager()->string_exists($identifier, 'block_spacedeck'));
+        }
+    }
+
+    /**
      * A paused deck shows the notice instead of the player.
      *
      * @return void

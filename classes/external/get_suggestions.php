@@ -113,7 +113,10 @@ class get_suggestions extends external_api {
                 'fronthtmlformat' => $frontformat,
                 'backhtml' => $back,
                 'backhtmlformat' => $backformat,
-                'tags' => array_map(fn(string $tag): string => util::format_string($tag, $context), $tags),
+                'tags' => array_map(
+                    fn(string $tag): string => util::format_string($tag, $context, true, ['escape' => false]),
+                    $tags
+                ),
                 'votes' => (int)$card->votes,
                 'voted' => !empty($card->voteid),
                 'mine' => (int)$card->creatorid === $userid,

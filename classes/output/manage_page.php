@@ -228,7 +228,7 @@ class manage_page implements renderable, templatable {
             'front' => $this->preview((string)$card->fronthtml, (int)$card->fronthtmlformat),
             'back' => $this->preview((string)$card->backhtml, (int)$card->backhtmlformat),
             'tags' => array_map(
-                fn(string $tag): string => format_string($tag, true, ['context' => $this->context]),
+                fn(string $tag): string => format_string($tag, true, ['context' => $this->context, 'escape' => false]),
                 deck::split_tags((string)$card->tags)
             ),
             'section' => $card->sectionid ? ($sections[(int)$card->sectionid] ?? '') : '',
@@ -318,7 +318,7 @@ class manage_page implements renderable, templatable {
         $topics = [];
         foreach (insights::class_memory((int)$this->context->instanceid, $this->config) as $topic) {
             $topics[] = [
-                'name' => format_string($topic->name, true, ['context' => $this->context]),
+                'name' => format_string($topic->name, true, ['context' => $this->context, 'escape' => false]),
                 'cards' => $topic->cards,
                 'learners' => $topic->learners,
                 'reviews' => $topic->reviews,

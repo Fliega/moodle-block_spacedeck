@@ -162,7 +162,10 @@ class block_widget implements renderable, templatable {
         $list = [];
         foreach (array_slice($due, 0, self::DASHBOARD_COURSE_LIMIT, true) as $courseid => $count) {
             $list[] = [
-                'name' => format_string($courses[$courseid]->fullname, true, ['context' => context_course::instance($courseid)]),
+                'name' => format_string($courses[$courseid]->fullname, true, [
+                    'context' => context_course::instance($courseid),
+                    'escape' => false,
+                ]),
                 'url' => (new moodle_url('/course/view.php', ['id' => $courseid]))->out(false),
                 'due' => $count,
             ];

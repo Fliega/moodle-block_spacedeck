@@ -226,6 +226,26 @@ final class get_queue_test extends \advanced_testcase {
     }
 
     /**
+     * Course name and tags are plain text, the player does not decode them.
+     *
+     * @return void
+     */
+    public function test_names_are_plain_text(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['fullname' => 'Speed & style']);
+        $learner = $generator->create_and_enrol($course, 'student');
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $deckgen->create_course_deck((int)$course->id);
+        $deckgen->create_card(['courseid' => $course->id, 'tags' => 'R & D']);
+
+        $this->setUser($learner);
+        $card = $this->call((int)$course->id)['cards'][0];
+        $this->assertSame('Speed & style', $card['coursename']);
+        $this->assertSame(['R & D'], $card['tags']);
+    }
+
+    /**
      * Users without the study capability, and courses without a deck, are refused.
      *
      * @return void

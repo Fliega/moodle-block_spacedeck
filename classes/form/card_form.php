@@ -68,7 +68,7 @@ class card_form extends moodleform {
         $mform->setType('tags', PARAM_TEXT);
         $mform->addHelpButton('tags', 'cardtags', 'block_spacedeck');
 
-        $sections = [0 => get_string('nosection', 'block_spacedeck')] + $this->_customdata['sections'];
+        $sections = [0 => get_string('nosection', 'block_spacedeck')] + array_map('s', $this->_customdata['sections']);
         $mform->addElement('select', 'sectionid', get_string('cardsection', 'block_spacedeck'), $sections);
         $mform->setType('sectionid', PARAM_INT);
 

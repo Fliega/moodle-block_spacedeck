@@ -120,6 +120,25 @@ final class quiz_extractor_test extends \advanced_testcase {
     }
 
     /**
+     * A question left blank scores no marks and becomes a card as well.
+     *
+     * @return void
+     */
+    public function test_blank_question_creates_card(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learner, $quiz] = $this->create_setup();
+        $this->setUser($learner);
+        $attempt = $this->getDataGenerator()->get_plugin_generator('mod_quiz')->create_attempt($quiz->id, $learner->id);
+        $this->getDataGenerator()->get_plugin_generator('mod_quiz')->submit_responses($attempt->id, [], false, true);
+
+        $this->assertSame(1, quiz_extractor::process_attempt((int)$attempt->id));
+        $card = $DB->get_record('block_spacedeck_cards', ['courseid' => $course->id], '*', MUST_EXIST);
+        $this->assertEquals($learner->id, $card->ownerid);
+        $this->assertStringContainsString('True', $card->backhtml);
+    }
+
+    /**
      * Submitting the quiz queues the extraction task.
      *
      * @return void
