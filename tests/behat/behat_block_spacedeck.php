@@ -18,6 +18,8 @@
 
 require_once(__DIR__ . '/../../../../lib/behat/behat_base.php');
 
+use Behat\Mink\Exception\ExpectationException;
+
 /**
  * Behat steps and page names for the SpaceDeck block.
  *
@@ -56,5 +58,45 @@ class behat_block_spacedeck extends behat_base {
             throw new Exception('The specified course with shortname, fullname, or idnumber "' . $identifier . '" does not exist');
         }
         return new moodle_url('/blocks/spacedeck/manage_deck.php', ['courseid' => $courseid, 'tab' => $tabs[$key]]);
+    }
+
+    /**
+     * Ends the session of a person while a page is open in the browser.
+     *
+     * @Given the session of :username ends beside the SpaceDeck block
+     * @param string $username User name.
+     */
+    public function the_session_ends(string $username): void {
+        \core\session\manager::destroy_user_sessions($this->get_user_id_by_identifier($username));
+    }
+
+    /**
+     * Sends a dialogue with an ended session, waits for the message about it and closes the message.
+     *
+     * One step, because the browser tests stop at an open error message after each step.
+     *
+     * @When I press :button in the SpaceDeck dialogue and close the message about the ended session
+     * @param string $button Text of the button.
+     */
+    public function i_press_and_close_the_message(string $button): void {
+        $xpath = json_encode("//div[contains(@class, 'modal') and contains(@class, 'show')]//button[normalize-space() = "
+            . behat_context_helper::escape($button) . ']');
+        $this->execute_script("document.evaluate($xpath, document, null, 9, null).singleNodeValue.click();");
+        $text = '';
+        for ($i = 0; $i < 100 && $text === ''; $i++) {
+            usleep(100000);
+            $text = (string)$this->evaluate_script("(() => {
+                const message = document.querySelector('.moodle-exception-message');
+                const text = message ? message.textContent.trim() : '';
+                if (text) {
+                    message.closest('.moodle-dialogue-base').querySelector('.closebutton').click();
+                    message.closest('.moodle-dialogue-base').remove();
+                }
+                return text;
+            })()");
+        }
+        if (strpos($text, 'Web service is not available') === false) {
+            throw new ExpectationException("Another message: '$text'", $this->getSession());
+        }
     }
 }

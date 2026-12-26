@@ -134,3 +134,14 @@ Feature: Manage the SpaceDeck course deck
     And I am on the "HIS1" "block_spacedeck > Manage deck" page logged in as "teacher1"
     And I click on "Waiting" "link" in the "[aria-label='Filter cards by status']" "css_element"
     And I should see "Year of the Treaty of Westphalia?"
+
+  @javascript
+  Scenario: A suggestion stays in the form when the session has ended
+    Given I am on the "HIS1" "Course" page logged in as "student1"
+    And I click on "Suggest a card" "button" in the "SpaceDeck Mastery" "block"
+    And I set the following fields in the "Suggest a card" "dialogue" to these values:
+      | Prompt side | A long question |
+      | Answer side | A long answer   |
+    And the session of "student1" ends beside the SpaceDeck block
+    When I press "Suggest" in the SpaceDeck dialogue and close the message about the ended session
+    Then the field "Prompt side" in the "Suggest a card" "dialogue" matches value "A long question"

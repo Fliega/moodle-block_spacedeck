@@ -89,3 +89,10 @@ Feature: Study in a SpaceDeck focus session with the keyboard
     And I should see "el perro" in the "Focus session" "dialogue"
     And I set the field "Study only" to "Places"
     And I should see "All done for now" in the "Focus session" "dialogue"
+
+  Scenario: The session says why no cards come and offers to try again
+    Given I am on the "ES1" "Course" page logged in as "student1"
+    And the session of "student1" ends beside the SpaceDeck block
+    When I click on "Focus session" "button" in the "SpaceDeck Mastery" "block"
+    Then I should see "Web service is not available" in the "Focus session" "dialogue"
+    And I should see "Retry" in the "Focus session" "dialogue"

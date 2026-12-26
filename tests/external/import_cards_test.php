@@ -87,6 +87,32 @@ final class import_cards_test extends \advanced_testcase {
     }
 
     /**
+     * A "<" in front of a number or a letter is text, not the start of a tag.
+     *
+     * @return void
+     */
+    public function test_less_than_sign_without_space(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $generator->get_plugin_generator('block_spacedeck')->create_course_deck((int)$course->id);
+
+        $this->setUser($teacher);
+        $result = $this->call((int)$course->id, [], "\"Is p<0.05 significant, with n<30?\",x<y,\"p<0.05, tests\"\n");
+        $this->assertSame([], $result['errors']);
+        $card = $DB->get_record('block_spacedeck_cards', ['id' => $result['cardids'][0]], '*', MUST_EXIST);
+        $this->assertSame('Is p&lt;0.05 significant, with n&lt;30?', $card->fronthtml);
+        $this->assertSame('x&lt;y', $card->backhtml);
+        $this->assertStringContainsString('significant, with n&lt;30?', format_text($card->fronthtml, FORMAT_HTML));
+
+        // The tag of a single card is shortened like that of an import, and does not stop it.
+        $result = $this->call((int)$course->id, [['fronthtml' => 'a', 'backhtml' => 'b', 'tags' => 'p<0.05']]);
+        $this->assertSame(1, $result['created']);
+    }
+
+    /**
      * Anki text: header lines are skipped and space separated tags are kept.
      *
      * @return void

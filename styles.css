@@ -125,6 +125,12 @@
     overflow-wrap: anywhere;
 }
 
+/* Wide enough for whole words on phones, where the table scrolls sideways. */
+.block-spacedeck-cardtable td:first-child,
+.block-spacedeck-cardtable td:nth-child(2) {
+    min-width: 9rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .block-spacedeck-card {
         transition: none;

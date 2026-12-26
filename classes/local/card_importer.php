@@ -326,7 +326,8 @@ class card_importer {
      */
     private static function plain_to_html(string $text): string {
         $text = trim($text);
-        if ($text === strip_tags($text)) {
+        // Text such as "p<0.05" or "n<30" has no tag, although strip_tags() would cut it there.
+        if (!preg_match('~</?[a-z][^<>]*>|<!--~i', $text)) {
             return nl2br(s($text), false);
         }
         return $text;

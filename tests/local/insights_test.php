@@ -94,6 +94,28 @@ final class insights_test extends \advanced_testcase {
     }
 
     /**
+     * A review shortly after midnight counts for its own day, also after the clocks were changed.
+     *
+     * @return void
+     */
+    public function test_streak_across_clock_change(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user(['timezone' => 'Europe/Zurich']);
+        $this->setUser($user);
+        $zone = new \DateTimeZone('Europe/Zurich');
+        // Summer time ended on 25 October 2026.
+        foreach (['2026-10-23 00:20', '2026-10-24 23:50', '2026-10-25 02:30', '2026-10-26 00:10'] as $time) {
+            $DB->insert_record('block_spacedeck_logs', (object)[
+                'userid' => $user->id, 'cardid' => 1, 'courseid' => 2, 'rating' => 3, 'state' => 'review',
+                'timecreated' => (new \DateTimeImmutable($time, $zone))->getTimestamp(),
+            ]);
+        }
+        $now = (new \DateTimeImmutable('2026-10-26 18:00', $zone))->getTimestamp();
+        $this->assertSame(['days' => 4, 'today' => true], insights::streak((int)$user->id, [], $now));
+    }
+
+    /**
      * The class report ranks topics by mean stability and leaves out topics with too few learners.
      *
      * @return void

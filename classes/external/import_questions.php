@@ -48,7 +48,7 @@ class import_questions extends external_api {
             'courseid' => new external_value(PARAM_INT, 'Course whose deck receives the cards'),
             'categoryid' => new external_value(PARAM_INT, 'Question category'),
             'subcategories' => new external_value(PARAM_BOOL, 'Include the questions of subcategories', VALUE_DEFAULT, false),
-            'tags' => new external_value(PARAM_TEXT, 'Comma separated tags for every new card', VALUE_DEFAULT, ''),
+            'tags' => new external_value(PARAM_RAW, 'Comma separated tags for every new card', VALUE_DEFAULT, ''),
         ]);
     }
 
@@ -112,7 +112,7 @@ class import_questions extends external_api {
             'cardids' => new external_multiple_structure(new external_value(PARAM_INT, 'New card id')),
             'errors' => new external_multiple_structure(new external_single_structure([
                 'row' => new external_value(PARAM_INT, 'Number of the question in the run, counting from 1'),
-                'message' => new external_value(PARAM_TEXT, 'Why the question was skipped'),
+                'message' => new external_value(PARAM_RAW, 'Why the question was skipped'),
             ])),
         ]);
     }

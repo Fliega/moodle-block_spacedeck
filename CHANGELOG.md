@@ -2,6 +2,16 @@
 
 All notable changes to SpaceDeck are listed here.
 
+## 1.0.3
+
+- Imported cards and questions keep texts such as "p<0.05". Everything after the "<" was cut, or the import ended with an
+  error.
+- A suggested or edited card stays in its form when it cannot be saved, for example after the session has ended. The page
+  went to the login page and the text was lost.
+- A focus session that cannot load its cards says why and offers to try again.
+- The streak in the insights no longer breaks on the day on which the clocks change.
+- The list of cards no longer breaks words in the middle on phones.
+
 ## 1.0.2
 
 - Teachers can edit a card again. The page ended with an error before.
