@@ -222,6 +222,40 @@ class card_importer {
     }
 
     /**
+     * Leave out cards that the same person has added to the deck within the last hour.
+     *
+     * An import whose reply was lost is often sent again although the cards are there.
+     *
+     * @param stdClass[] $cards Valid cards from {@see check()}, keyed by row.
+     * @param int $userid Person who adds the cards.
+     * @param int $now Current time.
+     * @return array{0: stdClass[], 1: array[]} Cards to add, and rows left out with their message.
+     */
+    public function without_repeated(array $cards, int $userid, int $now): array {
+        global $DB;
+        $known = [];
+        $recent = $DB->get_recordset_select(
+            'block_spacedeck_cards',
+            'courseid = :courseid AND creatorid = :userid AND timecreated > :since',
+            ['courseid' => $this->courseid, 'userid' => $userid, 'since' => $now - HOURSECS],
+            '',
+            'id, fronthtml, backhtml'
+        );
+        foreach ($recent as $card) {
+            $known[sha1($card->fronthtml . "\0" . $card->backhtml)] = true;
+        }
+        $recent->close();
+        $errors = [];
+        foreach ($cards as $row => $card) {
+            if (isset($known[sha1($card->fronthtml . "\0" . $card->backhtml)])) {
+                $errors[] = ['row' => (int)$row, 'message' => get_string('error_importrepeated', 'block_spacedeck')];
+                unset($cards[$row]);
+            }
+        }
+        return [$cards, $errors];
+    }
+
+    /**
      * Save checked cards and trigger their events.
      *
      * @param stdClass[] $cards Cards from {@see check()}.

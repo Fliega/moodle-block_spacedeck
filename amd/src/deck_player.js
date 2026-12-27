@@ -350,6 +350,7 @@ class Player {
                 cardid: card.id,
                 rating,
                 responsetimems: Math.max(0, Date.now() - this.shownat),
+                reps: card.reps,
             });
             this.reviewed++;
             if (rating === 1) {

@@ -8,6 +8,9 @@ All notable changes to SpaceDeck are listed here.
   error.
 - A suggested or edited card stays in its form when it cannot be saved, for example after the session has ended. The page
   went to the login page and the text was lost.
+- A rating counts once when it is sent again because the reply of the server was lost.
+- Large imports have ten minutes to finish. Cards that the same person has added within the last hour are left out and named,
+  so an import that is sent again adds nothing twice.
 - A focus session that cannot load its cards says why and offers to try again.
 - The streak in the insights no longer breaks on the day on which the clocks change.
 - The list of cards no longer breaks words in the middle on phones.

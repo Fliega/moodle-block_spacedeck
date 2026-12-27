@@ -26,7 +26,7 @@
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {getString} from 'core/str';
-import {request} from 'block_spacedeck/request';
+import {IMPORT_TIMEOUT, request} from 'block_spacedeck/request';
 
 /**
  * Ask before a card is deleted, then send the form.
@@ -154,7 +154,7 @@ const registerImport = (form, courseid) => {
                 courseid,
                 content: content.value,
                 format: format.value,
-            });
+            }, IMPORT_TIMEOUT);
             const summary = await getString('importdone', 'block_spacedeck', {
                 created: response.created,
                 skipped: response.errors.length,
@@ -195,7 +195,7 @@ const registerQuestionBank = (form, courseid) => {
                 categoryid: Number(form.elements.categoryid.value),
                 subcategories: form.elements.subcategories.checked,
                 tags: form.elements.tags.value,
-            });
+            }, IMPORT_TIMEOUT);
             const summary = await getString('importquestionsdone', 'block_spacedeck', {
                 created: response.created,
                 existing: response.existing,

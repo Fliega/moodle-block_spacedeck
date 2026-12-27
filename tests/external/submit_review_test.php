@@ -64,6 +64,40 @@ final class submit_review_test extends \advanced_testcase {
     }
 
     /**
+     * A rating that is sent again, because the reply to the first one was lost, is recorded once.
+     *
+     * @return void
+     */
+    public function test_repeated(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course();
+        $learner = $generator->create_and_enrol($course, 'student');
+        $deckgen->create_course_deck((int)$course->id);
+        $card = $deckgen->create_card(['courseid' => $course->id]);
+
+        $this->setUser($learner);
+        $first = submit_review::execute((int)$card->id, 3, 2500, 0);
+        $again = external_api::clean_returnvalue(
+            submit_review::execute_returns(),
+            submit_review::execute((int)$card->id, 3, 9000, 0)
+        );
+        $this->assertSame($first['reps'], $again['reps']);
+        $this->assertSame($first['state'], $again['state']);
+        $this->assertSame($first['nextdue'], $again['nextdue']);
+        $this->assertSame($first['stability'], $again['stability']);
+        $this->assertEqualsWithDelta($first['scheduleddays'], $again['scheduleddays'], 0.01);
+        $this->assertSame(1, $DB->count_records('block_spacedeck_logs', ['cardid' => $card->id]));
+
+        // The next rating of the card counts, and so does one of a page that does not send the number.
+        $this->assertSame(2, submit_review::execute((int)$card->id, 3, 0, 1)['reps']);
+        $this->assertSame(3, submit_review::execute((int)$card->id, 3)['reps']);
+        $this->assertSame(3, $DB->count_records('block_spacedeck_logs', ['cardid' => $card->id]));
+    }
+
+    /**
      * Cards a learner cannot study are refused like missing cards.
      *
      * @return void

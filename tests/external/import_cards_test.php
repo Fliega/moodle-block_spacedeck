@@ -53,6 +53,35 @@ final class import_cards_test extends \advanced_testcase {
     }
 
     /**
+     * An import that is sent again, because the reply to the first one was lost, adds no card twice.
+     *
+     * @return void
+     */
+    public function test_repeated_import(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $colleague = $generator->create_and_enrol($course, 'editingteacher');
+        $generator->get_plugin_generator('block_spacedeck')->create_course_deck((int)$course->id);
+
+        $this->setUser($teacher);
+        $first = $this->call((int)$course->id, [], "one,1\ntwo,2");
+        $this->assertSame(2, $first['created']);
+        $result = $this->call((int)$course->id, [], "one,1\ntwo,2\ntwo,3");
+        $this->assertSame(1, $result['created']);
+        $this->assertSame([1, 2], array_column($result['errors'], 'row'));
+        $this->assertSame(3, $DB->count_records('block_spacedeck_cards', ['courseid' => $course->id]));
+
+        // Others, and the same person later, may add the same card on purpose.
+        $DB->set_field('block_spacedeck_cards', 'timecreated', time() - DAYSECS, ['id' => $first['cardids'][0]]);
+        $this->assertSame(1, $this->call((int)$course->id, [], "one,1\ntwo,2")['created']);
+        $this->setUser($colleague);
+        $this->assertSame(2, $this->call((int)$course->id, [], "one,1\ntwo,2")['created']);
+    }
+
+    /**
      * A teacher imports CSV: the heading is skipped, plain text is escaped, sections map by number, bad rows reported.
      *
      * @return void

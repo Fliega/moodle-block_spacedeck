@@ -109,6 +109,7 @@ $string['error_freezeorder'] = 'The pause must end after it starts.';
 $string['error_freezepair'] = 'Set both the start and the end of the pause, or neither.';
 $string['error_importnoback'] = 'The answer side is empty.';
 $string['error_importnofront'] = 'The prompt side is empty.';
+$string['error_importrepeated'] = 'You have added the same card within the last hour.';
 $string['error_importsection'] = 'There is no such section in this course.';
 $string['error_importtoolarge'] = 'The file is too large. The most you can import at once is {$a}.';
 $string['error_importtoolong'] = 'A side of the card is longer than {$a} characters.';

@@ -30,16 +30,20 @@ import Config from 'core/config';
 /** @type {number} Longest wait for a reply, in milliseconds. */
 const TIMEOUT = 60000;
 
+/** @type {number} Longest wait for an import. A large file takes minutes, and the server goes on after the page gave up. */
+export const IMPORT_TIMEOUT = 600000;
+
 /**
  * Calls a web service.
  *
  * @param {string} methodname Name of the function.
  * @param {object} args Arguments.
+ * @param {number} timeout Longest wait for a reply, in milliseconds.
  * @returns {Promise<object>} Result.
  */
-export const request = async(methodname, args) => {
+export const request = async(methodname, args, timeout = TIMEOUT) => {
     const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), TIMEOUT);
+    const timer = setTimeout(() => abort.abort(), timeout);
     try {
         const response = await fetch(`${Config.wwwroot}/lib/ajax/service.php?sesskey=${Config.sesskey}&info=${methodname}`, {
             method: 'POST',

@@ -129,6 +129,8 @@ class import_cards extends external_api {
         }
 
         [$valid, $errors] = $importer->check($cards);
+        [$valid, $repeated] = $importer->without_repeated($valid, (int)$USER->id, time());
+        $errors = array_merge($errors, $repeated);
         if ($status === deck::STATUS_PENDING) {
             self::require_room($courseid, (int)$USER->id, count($valid));
         }

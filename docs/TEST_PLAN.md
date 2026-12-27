@@ -92,6 +92,9 @@ Cases marked (automatic) are also covered by a unit or browser test.
   be rated, and one rating is counted.
 - [ ] TP-55 End the session in a second tab, then open *Focus session*. The reason and *Retry* appear. (automatic)
 - [ ] TP-52 Slow the network down to 8 seconds per request and press 3 several times. One rating is stored.
+- [ ] TP-56 Rate a card and cut the network before the reply arrives. After the network is back, rate it again: the log has one
+  rating. (automatic)
+- [ ] TP-57 Import the same 500 lines twice within an hour. The second run adds none and names the rows. (automatic)
 - [ ] TP-53 Hide a card while a learner has it open. Rating it says that the card is not available, the session goes on.
 - [ ] TP-54 Remove the block from the course and add it again. Cards and progress are still there.
 
