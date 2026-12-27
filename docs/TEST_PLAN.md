@@ -54,6 +54,8 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-09 Import two lines of CSV, one with "p<0.05". Both cards are complete. (automatic)
 - [ ] TP-10 Put the block on the Dashboard. It lists both courses and starts one session for them. (automatic)
 - [ ] TP-11 Open *Manage deck* and a session with 390 pixels width and in dark mode. Words are whole, buttons can be reached.
+- [ ] TP-12 The same on Moodle 4.5, with the block, the four tabs and a session. *In the deck* is green, *Waiting* yellow, the numbers of
+  the block are large and bold, and the last column of the list has no visible heading.
 
 ## Studying, as a learner
 

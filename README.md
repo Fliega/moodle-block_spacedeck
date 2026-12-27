@@ -90,7 +90,7 @@ The block follows the colour mode of Moodle 5.3.
 
 | What | How much, version 1.0.3 |
 | --- | --- |
-| Unit tests | 86 tests with 471 checks, on Moodle 5.3 with PostgreSQL and MariaDB, on Moodle 4.5 with PostgreSQL |
+| Unit tests | 87 tests with 473 checks, on Moodle 5.3 with PostgreSQL and MariaDB, on Moodle 4.5 with PostgreSQL |
 | Browser tests | 21 scenarios with 325 steps in Chrome on Moodle 5.3 |
 | Data | two decks with 600 and 100 cards, 23,928 ratings, backup and two restores |
 | Time zones | learners in six time zones, from Pago Pago to Kiritimati |

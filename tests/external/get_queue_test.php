@@ -50,6 +50,26 @@ final class get_queue_test extends \advanced_testcase {
     }
 
     /**
+     * Names and tags with signs do not end the session, also on sites that keep tags in names.
+     *
+     * @return void
+     */
+    public function test_names_with_signs(): void {
+        $this->resetAfterTest();
+        set_config('formatstringstriptags', 0);
+        $generator = $this->getDataGenerator();
+        /** @var \block_spacedeck_generator $deckgen */
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course(['fullname' => 'A & B: p<0.05 <b>now</b>']);
+        $deckgen->create_course_deck((int)$course->id, ['deckmode' => deck::MODE_HYBRID]);
+        $deckgen->create_card(['courseid' => $course->id, 'tags' => ',n<30 & p<0.05,']);
+        $this->setUser($generator->create_and_enrol($course, 'student'));
+        $card = $this->call((int)$course->id)['cards'][0];
+        $this->assertSame('A & B: p<0.05 now', $card['coursename']);
+        $this->assertSame(['n<30 & p<0.05'], $card['tags']);
+    }
+
+    /**
      * Due cards come first, oldest due first, then new cards up to the daily limit; cards outside the deck mode,
      * hidden cards and other learners' personal cards are left out.
      *

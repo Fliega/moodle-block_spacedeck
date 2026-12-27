@@ -137,11 +137,9 @@ class get_queue extends external_api {
             $cardcourse = (int)$card->courseid;
             $config = $configs[$cardcourse];
             $engines[$cardcourse] ??= new fsrs_engine((float)$config->targetretention);
-            $names[$cardcourse] ??= util::format_string(
+            $names[$cardcourse] ??= self::plain_text(
                 get_course($cardcourse)->fullname,
-                context_course::instance($cardcourse),
-                true,
-                ['escape' => false]
+                context_course::instance($cardcourse)
             );
             $exported = self::export_card($card, $engines[$cardcourse], (int)$config->examdate, $now);
             $cards[] = ['coursename' => $names[$cardcourse]] + $exported;
@@ -169,14 +167,14 @@ class get_queue extends external_api {
             'cards' => new external_multiple_structure(new external_single_structure([
                 'id' => new external_value(PARAM_INT, 'Card id'),
                 'courseid' => new external_value(PARAM_INT, 'Course of the card'),
-                'coursename' => new external_value(PARAM_TEXT, 'Course name, formatted'),
+                'coursename' => new external_value(PARAM_RAW, 'Course name, plain text'),
                 'sectionid' => new external_value(PARAM_INT, 'Linked course section, or 0'),
                 'source' => new external_value(PARAM_ALPHAEXT, 'curated, quiz_auto or student'),
                 'fronthtml' => new external_value(PARAM_RAW, 'Prompt side, formatted'),
                 'fronthtmlformat' => new external_format_value('fronthtml'),
                 'backhtml' => new external_value(PARAM_RAW, 'Answer side, formatted'),
                 'backhtmlformat' => new external_format_value('backhtml'),
-                'tags' => new external_multiple_structure(new external_value(PARAM_TEXT, 'Tag')),
+                'tags' => new external_multiple_structure(new external_value(PARAM_RAW, 'Tag, plain text')),
                 'isnew' => new external_value(PARAM_BOOL, 'Whether the learner meets the card for the first time'),
                 'state' => new external_value(PARAM_ALPHA, 'new, learning, review or relearning'),
                 'nextdue' => new external_value(PARAM_INT, 'When the card became due, or 0 for a new card'),
@@ -255,7 +253,7 @@ class get_queue extends external_api {
             'backhtml' => $back,
             'backhtmlformat' => $backformat,
             'tags' => array_map(
-                fn(string $tag): string => util::format_string($tag, $context, true, ['escape' => false]),
+                fn(string $tag): string => self::plain_text($tag, $context),
                 $tags
             ),
             'isnew' => $memory === null,
@@ -266,5 +264,19 @@ class get_queue extends external_api {
             'retrievability' => $memory === null ? 0.0 : round($engine->current_retrievability($memory, $now), 4),
             'intervals' => $intervals,
         ];
+    }
+
+    /**
+     * A name or a tag as plain text, for pages that show it as text.
+     *
+     * @param string $text Text as stored.
+     * @param context_course $context Course of the text.
+     * @return string
+     */
+    public static function plain_text(string $text, context_course $context): string {
+        global $CFG;
+        $text = util::format_string($text, $context, true, ['escape' => false]);
+        // On sites that keep tags in names, format_string() gives HTML.
+        return empty($CFG->formatstringstriptags) ? html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8') : $text;
     }
 }
