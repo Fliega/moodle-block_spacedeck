@@ -23,10 +23,10 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {getString} from 'core/str';
+import {IMPORT_TIMEOUT, request} from 'block_spacedeck/request';
 
 /**
  * Ask before a card is deleted, then send the form.
@@ -150,10 +150,11 @@ const registerImport = (form, courseid) => {
         const pending = new Pending('block_spacedeck/deck_manager:import');
         submit.disabled = true;
         try {
-            const response = await Promise.resolve(Ajax.call([{
-                methodname: 'block_spacedeck_import_cards',
-                args: {courseid, content: content.value, format: format.value},
-            }])[0]);
+            const response = await request('block_spacedeck_import_cards', {
+                courseid,
+                content: content.value,
+                format: format.value,
+            }, IMPORT_TIMEOUT);
             const summary = await getString('importdone', 'block_spacedeck', {
                 created: response.created,
                 skipped: response.errors.length,
@@ -189,15 +190,12 @@ const registerQuestionBank = (form, courseid) => {
         const pending = new Pending('block_spacedeck/deck_manager:questions');
         submit.disabled = true;
         try {
-            const response = await Promise.resolve(Ajax.call([{
-                methodname: 'block_spacedeck_import_questions',
-                args: {
-                    courseid,
-                    categoryid: Number(form.elements.categoryid.value),
-                    subcategories: form.elements.subcategories.checked,
-                    tags: form.elements.tags.value,
-                },
-            }])[0]);
+            const response = await request('block_spacedeck_import_questions', {
+                courseid,
+                categoryid: Number(form.elements.categoryid.value),
+                subcategories: form.elements.subcategories.checked,
+                tags: form.elements.tags.value,
+            }, IMPORT_TIMEOUT);
             const summary = await getString('importquestionsdone', 'block_spacedeck', {
                 created: response.created,
                 existing: response.existing,

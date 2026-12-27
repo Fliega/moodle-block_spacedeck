@@ -83,8 +83,23 @@ The block follows the colour mode of Moodle 5.3.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.2 (stable) |
+| Release | 1.0.3 (stable) |
 | Dependencies | None |
+
+## Quality
+
+| What | How much, version 1.0.3 |
+| --- | --- |
+| Unit tests | 87 tests with 473 checks, on Moodle 5.3 with PostgreSQL and MariaDB, on Moodle 4.5 with PostgreSQL |
+| Browser tests | 21 scenarios with 325 steps in Chrome on Moodle 5.3 |
+| Data | two decks with 600 and 100 cards, 23,928 ratings, backup and two restores |
+| Time zones | learners in six time zones, from Pago Pago to Kiritimati |
+| Roles | learner, two non-editing teachers with and without a group, teacher and a person outside of the course, also with ids of other people, a wrong session key and invalid ratings |
+| Outages | cut connection, answers after 6 seconds and an ended session during a focus session |
+
+Not tested: Safari, screen readers and the Moodle App. The figures do not replace a trial on your own site. The
+[test plan](https://github.com/Fliega/moodle-block_spacedeck/blob/main/docs/TEST_PLAN.md) describes the cases, the test data and the
+measured figures.
 
 ## Installation
 

@@ -23,7 +23,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
 import Modal from 'core/modal';
 import ModalEvents from 'core/modal_events';
 import ModalSaveCancel from 'core/modal_save_cancel';
@@ -32,6 +31,7 @@ import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {add as addToast} from 'core/toast';
 import {getString, getStrings} from 'core/str';
+import {request} from 'block_spacedeck/request';
 import {notifyFilterContentUpdated} from 'core_filters/events';
 
 /** @type {string} Event fired on the widget root after each rating. */
@@ -41,7 +41,7 @@ const REVIEWED_EVENT = 'block_spacedeck:reviewed';
 const STRING_KEYS = [
     'interval_now', 'interval_minutes', 'interval_hours', 'interval_days', 'interval_months', 'interval_years',
     'cardsleft', 'sessionsummary', 'flagsent', 'cardshown', 'answershown', 'frozennotice', 'checkagain',
-    'continueinfocus', 'sessionempty',
+    'continueinfocus', 'sessionempty', 'retry',
 ];
 
 /** @type {Promise<Object<string, string>>|null} Loaded strings, keyed like STRING_KEYS. */
@@ -54,8 +54,12 @@ let stringsPromise = null;
  */
 const loadStrings = () => {
     if (!stringsPromise) {
-        stringsPromise = getStrings(STRING_KEYS.map((key) => ({key, component: 'block_spacedeck'})))
-            .then((values) => Object.fromEntries(STRING_KEYS.map((key, index) => [key, values[index]])));
+        stringsPromise = getStrings(STRING_KEYS.map((key) => ({key, component: key === 'retry' ? 'core' : 'block_spacedeck'})))
+            .then((values) => Object.fromEntries(STRING_KEYS.map((key, index) => [key, values[index]])))
+            .catch((error) => {
+                stringsPromise = null;
+                throw error;
+            });
     }
     return stringsPromise;
 };
@@ -205,13 +209,17 @@ class Player {
         this.showOnly('loading');
         try {
             const [strings, response] = await Promise.all([
-                loadStrings(),
-                Promise.resolve(Ajax.call([{
-                    methodname: 'block_spacedeck_get_queue',
-                    args: {courseid: this.courseid, sectionid: this.sectionid, limit: this.limit, tag: this.tag},
-                }])[0]),
+                loadStrings().then((texts) => {
+                    this.strings = texts;
+                    return texts;
+                }),
+                request('block_spacedeck_get_queue', {
+                    courseid: this.courseid,
+                    sectionid: this.sectionid,
+                    limit: this.limit,
+                    tag: this.tag,
+                }),
             ]);
-            this.strings = strings;
             this.cards = response.cards;
             this.index = 0;
             this.remaining = response.duecount + response.newcount;
@@ -224,11 +232,31 @@ class Player {
                 this.finish();
             }
         } catch (error) {
-            this.showOnly('card-area');
-            Notification.exception(error);
+            this.failed(error);
         } finally {
             pending.resolve();
         }
+    }
+
+    /**
+     * Say why the cards could not be loaded, with a button to try again.
+     *
+     * @param {Error} reason
+     * @returns {void}
+     */
+    failed(reason) {
+        const text = document.createElement('p');
+        text.className = 'mb-2';
+        text.textContent = reason.message || '';
+        this.regions.error.replaceChildren(text);
+        this.showOnly('error');
+        // The reply can fail before the texts have arrived. The message may be replaced or gone by then.
+        loadStrings().then((texts) => {
+            if (text.isConnected) {
+                this.regions.error.append(this.makeButton('reload', texts.retry));
+            }
+            return texts;
+        }).catch(() => null);
     }
 
     /**
@@ -318,10 +346,12 @@ class Player {
             button.disabled = true;
         });
         try {
-            const result = await Promise.resolve(Ajax.call([{
-                methodname: 'block_spacedeck_submit_review',
-                args: {cardid: card.id, rating, responsetimems: Math.max(0, Date.now() - this.shownat)},
-            }])[0]);
+            const result = await request('block_spacedeck_submit_review', {
+                cardid: card.id,
+                rating,
+                responsetimems: Math.max(0, Date.now() - this.shownat),
+                reps: card.reps,
+            });
             this.reviewed++;
             if (rating === 1) {
                 this.again++;
@@ -416,17 +446,23 @@ class Player {
             return;
         }
         const form = this.regions['flag-form'];
+        if (form.dataset.busy) {
+            return;
+        }
+        form.dataset.busy = '1';
         const pending = new Pending('block_spacedeck/deck_player:flag');
         try {
-            await Promise.resolve(Ajax.call([{
-                methodname: 'block_spacedeck_flag_card',
-                args: {cardid: card.id, reason: form.elements.reason.value, details: form.elements.details.value},
-            }])[0]);
+            await request('block_spacedeck_flag_card', {
+                cardid: card.id,
+                reason: form.elements.reason.value,
+                details: form.elements.details.value,
+            });
             this.toggleFlag(false);
             addToast(this.strings.flagsent);
         } catch (error) {
             Notification.exception(error);
         } finally {
+            delete form.dataset.busy;
             pending.resolve();
         }
     }
@@ -540,20 +576,22 @@ const openSuggest = async(courseid) => {
             form.querySelector('.is-invalid').focus();
             return;
         }
+        const save = modal.getRoot()[0].querySelector('[data-action="save"]');
+        if (save.disabled) {
+            return;
+        }
+        save.disabled = true;
         const pending = new Pending('block_spacedeck/deck_player:suggest');
         try {
-            const result = await Promise.resolve(Ajax.call([{
-                methodname: 'block_spacedeck_import_cards',
-                args: {
-                    courseid,
-                    cards: [{
-                        fronthtml: textToHtml(front.value),
-                        backhtml: textToHtml(back.value),
-                        tags: form.elements.tags.value,
-                        sectionid: 0,
-                    }],
-                },
-            }])[0]);
+            const result = await request('block_spacedeck_import_cards', {
+                courseid,
+                cards: [{
+                    fronthtml: textToHtml(front.value),
+                    backhtml: textToHtml(back.value),
+                    tags: form.elements.tags.value,
+                    sectionid: 0,
+                }],
+            });
             if (result.errors.length) {
                 Notification.alert(getString('suggestcard', 'block_spacedeck'), result.errors[0].message);
                 return;
@@ -563,6 +601,7 @@ const openSuggest = async(courseid) => {
         } catch (error) {
             Notification.exception(error);
         } finally {
+            save.disabled = false;
             pending.resolve();
         }
     });

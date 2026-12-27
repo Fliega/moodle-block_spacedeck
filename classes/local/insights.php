@@ -106,12 +106,10 @@ class insights {
     public static function streak(int $userid, array $courseids, int $now): array {
         global $DB;
         $timezone = core_date::get_user_timezone_object();
-        $offset = (new DateTimeImmutable('@' . $now))->setTimezone($timezone)->getOffset();
         $params = [
             'userid' => $userid,
             'since' => $now - self::STREAK_MAX_DAYS * DAYSECS,
-            'offset' => $offset,
-            'daylength' => DAYSECS,
+            'quarter' => 15 * MINSECS,
         ];
         $coursesql = '';
         if ($courseids) {
@@ -119,23 +117,29 @@ class insights {
             $coursesql = "AND courseid $insql";
             $params += $inparams;
         }
-        $days = $DB->get_fieldset_sql(
-            "SELECT DISTINCT FLOOR((timecreated + :offset) / :daylength) AS studyday
+        // Quarters of an hour keep the list short. Days start with one in every time zone, also when the clocks change.
+        $quarters = $DB->get_fieldset_sql(
+            "SELECT DISTINCT FLOOR(timecreated / :quarter) AS studyquarter
                FROM {block_spacedeck_logs}
               WHERE userid = :userid
                 AND timecreated >= :since
                 $coursesql",
             $params
         );
-        $studied = array_fill_keys(array_map('intval', $days), true);
-        $today = intdiv($now + $offset, DAYSECS);
-        $day = isset($studied[$today]) ? $today : $today - 1;
-        $count = 0;
-        while (isset($studied[$day])) {
-            $count++;
-            $day--;
+        $studied = [];
+        foreach ($quarters as $quarter) {
+            $time = new DateTimeImmutable('@' . (int)$quarter * 15 * MINSECS);
+            $studied[$time->setTimezone($timezone)->format('Y-m-d')] = true;
         }
-        return ['days' => $count, 'today' => isset($studied[$today])];
+        $day = (new DateTimeImmutable('@' . $now))->setTimezone($timezone)->setTime(12, 0);
+        $today = isset($studied[$day->format('Y-m-d')]);
+        $day = $today ? $day : $day->modify('-1 day');
+        $count = 0;
+        while (isset($studied[$day->format('Y-m-d')])) {
+            $count++;
+            $day = $day->modify('-1 day');
+        }
+        return ['days' => $count, 'today' => $today];
     }
 
     /**

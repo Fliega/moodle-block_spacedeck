@@ -33,6 +33,9 @@ vendor/bin/phpunit --testsuite block_spacedeck_testsuite
 php admin/tool/behat/cli/run.php --tags=@block_spacedeck
 ```
 
+The [test plan](docs/TEST_PLAN.md) lists the cases to try by hand and the script that creates the test data. A fix or a new
+feature adds or changes a case there.
+
 ## License
 
 Contributions are accepted under the GNU General Public License v3 or later, the license of this project.

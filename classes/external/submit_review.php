@@ -52,6 +52,13 @@ class submit_review extends external_api {
                 VALUE_DEFAULT,
                 0
             ),
+            'reps' => new external_value(
+                PARAM_INT,
+                'Ratings the card had when it was shown, from get_queue. A rating sent again is then recorded once. ' .
+                    '-1 records every rating',
+                VALUE_DEFAULT,
+                -1
+            ),
         ]);
     }
 
@@ -61,19 +68,22 @@ class submit_review extends external_api {
      * @param int $cardid Card.
      * @param int $rating Rating 1 to 4.
      * @param int $responsetimems Response time in milliseconds.
+     * @param int $reps Ratings the card had when it was shown, or -1.
      * @return array
      * @throws invalid_parameter_exception When the rating is not 1 to 4.
      */
-    public static function execute(int $cardid, int $rating, int $responsetimems = 0): array {
-        global $USER;
+    public static function execute(int $cardid, int $rating, int $responsetimems = 0, int $reps = -1): array {
+        global $DB, $USER;
         [
             'cardid' => $cardid,
             'rating' => $rating,
             'responsetimems' => $responsetimems,
+            'reps' => $reps,
         ] = self::validate_parameters(self::execute_parameters(), [
             'cardid' => $cardid,
             'rating' => $rating,
             'responsetimems' => $responsetimems,
+            'reps' => $reps,
         ]);
         if ($rating < fsrs_engine::RATING_AGAIN || $rating > fsrs_engine::RATING_EASY) {
             throw new invalid_parameter_exception('The rating must be 1 (Again) to 4 (Easy).');
@@ -86,7 +96,14 @@ class submit_review extends external_api {
         card_access::require_allowed(card_access::is_studyable($card, $userid, $config));
 
         $now = time();
-        $result = review_service::record($card, $userid, $rating, $responsetimems, $now, $config);
+        $stored = $DB->get_record('block_spacedeck_state', ['userid' => $userid, 'cardid' => $cardid]);
+        if ($reps >= 0 && $stored && (int)$stored->reps > $reps) {
+            // The card was rated since it was shown: the reply was lost and the page sends the rating again.
+            $result = $stored;
+            $result->scheduleddays = max(0, (int)$stored->nextdue - (int)$stored->lastreview) / DAYSECS;
+        } else {
+            $result = review_service::record($card, $userid, $rating, $responsetimems, $now, $config);
+        }
         $courseid = (int)$card->courseid;
         return [
             'cardid' => $cardid,

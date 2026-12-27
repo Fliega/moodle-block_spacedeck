@@ -203,7 +203,7 @@ that.sdRate = function(rating) {
         return;
     }
     that.sd.busy = true;
-    site().write('block_spacedeck_submit_review', {cardid: card.id, rating: rating,
+    site().write('block_spacedeck_submit_review', {cardid: card.id, rating: rating, reps: card.reps,
             responsetimems: Math.max(0, Date.now() - that.sd.shownAt)}).then(function() {
         that.sd.busy = false;
         that.sd.reviewed++;

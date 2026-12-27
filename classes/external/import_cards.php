@@ -55,7 +55,7 @@ class import_cards extends external_api {
                 new external_single_structure([
                     'fronthtml' => new external_value(PARAM_RAW, 'Prompt side, HTML'),
                     'backhtml' => new external_value(PARAM_RAW, 'Answer side, HTML'),
-                    'tags' => new external_value(PARAM_TEXT, 'Comma separated tags', VALUE_DEFAULT, ''),
+                    'tags' => new external_value(PARAM_RAW, 'Comma separated tags', VALUE_DEFAULT, ''),
                     'sectionid' => new external_value(PARAM_INT, 'Linked course section id, or 0', VALUE_DEFAULT, 0),
                 ]),
                 'Cards to add. Leave empty when sending content',
@@ -129,6 +129,8 @@ class import_cards extends external_api {
         }
 
         [$valid, $errors] = $importer->check($cards);
+        [$valid, $repeated] = $importer->without_repeated($valid, (int)$USER->id, time());
+        $errors = array_merge($errors, $repeated);
         if ($status === deck::STATUS_PENDING) {
             self::require_room($courseid, (int)$USER->id, count($valid));
         }
@@ -220,7 +222,7 @@ class import_cards extends external_api {
             'cardids' => new external_multiple_structure(new external_value(PARAM_INT, 'New card id')),
             'errors' => new external_multiple_structure(new external_single_structure([
                 'row' => new external_value(PARAM_INT, 'Row of the card in the list or file, counting from 1'),
-                'message' => new external_value(PARAM_TEXT, 'Why the card was skipped'),
+                'message' => new external_value(PARAM_RAW, 'Why the card was skipped'),
             ])),
         ]);
     }

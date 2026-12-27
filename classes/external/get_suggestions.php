@@ -114,7 +114,7 @@ class get_suggestions extends external_api {
                 'backhtml' => $back,
                 'backhtmlformat' => $backformat,
                 'tags' => array_map(
-                    fn(string $tag): string => util::format_string($tag, $context, true, ['escape' => false]),
+                    fn(string $tag): string => get_queue::plain_text($tag, $context),
                     $tags
                 ),
                 'votes' => (int)$card->votes,
@@ -143,7 +143,7 @@ class get_suggestions extends external_api {
                 'fronthtmlformat' => new external_format_value('fronthtml'),
                 'backhtml' => new external_value(PARAM_RAW, 'Answer side, formatted'),
                 'backhtmlformat' => new external_format_value('backhtml'),
-                'tags' => new external_multiple_structure(new external_value(PARAM_TEXT, 'Tag')),
+                'tags' => new external_multiple_structure(new external_value(PARAM_RAW, 'Tag, plain text')),
                 'votes' => new external_value(PARAM_INT, 'Votes so far'),
                 'voted' => new external_value(PARAM_BOOL, 'Whether the current user voted for it'),
                 'mine' => new external_value(PARAM_BOOL, 'Whether the current user suggested it'),

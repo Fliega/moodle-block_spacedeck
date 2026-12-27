@@ -2,6 +2,23 @@
 
 All notable changes to SpaceDeck are listed here.
 
+## 1.0.3
+
+- Imported cards and questions keep texts such as "p<0.05". Everything after the "<" was cut, or the import ended with an
+  error.
+- A suggested or edited card stays in its form when it cannot be saved, for example after the session has ended. The page
+  went to the login page and the text was lost.
+- A rating counts once when it is sent again because the reply of the server was lost.
+- Large imports have ten minutes to finish. Cards that the same person has added within the last hour are left out and named,
+  so an import that is sent again adds nothing twice.
+- A focus session that cannot load its cards says why and offers to try again.
+- The streak in the insights no longer breaks on the day on which the clocks change.
+- A focus session opens for courses with tags such as `<b>` in their name, on sites that keep them (*Remove HTML tags from
+  all activity names* is off).
+- On Moodle 4.5, the labels of the cards have their colour, distances, bold texts and select boxes look like on newer versions,
+  and the heading *Actions* for screen readers is no longer visible in the list of cards.
+- The list of cards no longer breaks words in the middle on phones.
+
 ## 1.0.2
 
 - Teachers can edit a card again. The page ended with an error before.
