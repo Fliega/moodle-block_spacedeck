@@ -10,7 +10,7 @@ Flashcard block for Moodle courses: wrong quiz answers become personal revision 
 
 ## Description
 
-`Block` `blocks/spacedeck`
+`Block [blocks/spacedeck]`
 
 What a student got wrong in a quiz comes back as a flashcard, just before it would be forgotten. SpaceDeck is a block for the course page, and it works on its own.
 
