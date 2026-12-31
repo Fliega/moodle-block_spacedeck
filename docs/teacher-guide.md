@@ -1,7 +1,6 @@
 # SpaceDeck teacher guide
 
-Studying, the deck page, import formats and stored data. Installation and settings are described in the
-[README](../README.md).
+Studying, the deck page, import formats and stored data. Settings are described in the [reference](reference.md).
 
 ## Setting up a deck
 
