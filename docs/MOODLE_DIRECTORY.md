@@ -1,4 +1,4 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
@@ -6,64 +6,63 @@ SpaceDeck: spaced repetition flashcards from quizzes
 
 ## Short summary
 
-Flashcard block for Moodle 4.5 to 5.3: missed quiz questions become personal revision cards, teachers add or import more from the question bank, CSV or Anki text, and the FSRS algorithm plans each review.
+Flashcard block for Moodle courses: wrong quiz answers become personal revision cards that come back just before they are forgotten (FSRS). Teachers add cards from the question bank, CSV or Anki. For exam preparation, Moodle 4.5 to 5.3.
 
 ## Description
 
-### After the quiz, the mistakes are forgotten
+In week three, half the class mixed up mitosis and meiosis in a quiz. They saw the right answer, nodded and closed the page. In the exam in week twelve they mix them up again.
 
-A student gets six of twenty quiz questions wrong, reads the correct answers once and moves on. In the final exam, the same six topics come up again. Few students go back to an old attempt on their own.
+SpaceDeck is a block for the course page that brings such questions back. A question that a student got wrong becomes a flashcard, only for this student. A few cards are waiting whenever they open the course, and each card returns at about the time it would be forgotten.
 
-SpaceDeck collects these questions as flashcards in a block on the course page. Each card returns when the student is likely to be close to forgetting it. A short session has up to five cards and takes place in the block itself.
+**The life of one card**
 
-### Where the cards come from
+Lena misses the meiosis question on Monday. As soon as the quiz review shows the right answer, the card is in her block. She turns it over and picks one of four buttons: Again, Hard, Good or Easy.
 
-You choose one of four modes for each course:
+She picks Good. The card comes back after 3 days. Good again, and it is 11 days, then 35, then 101. By then she has seen it four times in seven weeks. If she forgets it on the way, she presses Again, sees it once more after ten minutes, and the gaps start small again.
 
-- Quiz mistakes and teacher cards, which is the default
-- Quiz mistakes only
-- Teacher cards only
-- Teacher and learner cards, where students suggest cards that join the deck after approval by a teacher or enough votes from classmates
+Up to five cards fit into one round in the block. If she wants more, there is a full-screen session.
 
-A quiz question becomes a personal card if the student scored less than 80 per cent of its marks. The threshold can be changed. The card waits until the review options of the quiz show the right answer, so the block does not reveal answers early.
+**Your part as a teacher**
 
-Teachers can write cards, turn a category of the question bank into cards, or import Moodle XML, CSV files and tab separated text exported from Anki. One import takes up to 500 cards. A repeated import from the question bank adds only new questions.
+There may be nothing to do. With the usual setting, every question answered with less than 80% of its marks becomes a card. You can change this number.
 
-### A study session
+You can also give cards to everybody. Write them, take a category of the question bank, or import a CSV file, Moodle XML or text from Anki, up to 500 cards at a time. In another mode students suggest cards, and you or their classmates approve them.
 
-Students turn a card over and rate it with Again, Hard, Good or Easy. Each button shows when the card would come back. For longer sessions there is a full-screen view with filters for sections and tags. On the Dashboard, the block combines the due cards of all courses. The Moodle App has a card view that can be used by swiping.
+A report shows which topics the class forgets fastest. It names topics, not people, and leaves out a topic that fewer than three students have studied. The cards from mistakes are not in your list of cards.
 
-The block also shows an estimate of how much of the course the student would remember today, a study streak and the days until the exam.
+**What about the exam?**
 
-### Planning towards an exam
+Enter the date in the settings of the block. A card that would come back in the last two days before the exam is then moved to two days before it. While the exam is running you can pause the deck, so that nobody looks up an answer there. No progress is lost.
 
-Enter an exam date in the block settings and reviews are brought forward where a card would otherwise fall below the target two days before the exam. During a supervised exam, the deck can be paused with a switch or for a set period. Students then cannot open cards, and their progress is kept.
+**Where do the 3 and 11 days come from?**
 
-### What teachers see
+From FSRS-5, a model of memory that Anki users may know. SpaceDeck uses its published standard values and aims at a 90% chance that the student still knows the card. The values are not fitted to your course or to one person. Take the percentages in the block as an estimate.
 
-The Manage deck page lists shared cards, waiting suggestions and problems that students have reported. The Class memory report ranks topics by how quickly the class forgets them. Topics studied by fewer than three students are left out. Personal cards from quiz mistakes do not appear in the list of cards.
+**Good to know beforehand**
 
-By default, editing teachers and managers add the block, manage cards and see the report. Non-editing teachers see the report only. Students can study and, in the mode for learner cards, make suggestions.
+- If you remove the block from a course, its cards and all progress in that course are deleted. To stop for a while, pause the deck.
+- Some question types cannot become cards. The import lists the ones it left out, with the reason.
+- Pictures on cards from quiz mistakes are lost when the course is restored on another site.
+- There is a view for the Moodle app, but I have not tried it in the app itself. Safari and screen readers are not tried either.
 
-### Stored data and GDPR
+**Adding it to a course**
 
-For each student, the plugin stores personal cards, the memory state of each card, every rating, votes and problem reports. All of it stays in your Moodle database. The block contacts no external service and contains no tracking. Through the Moodle Privacy API, this data can be exported and deleted for one person. Cards written by a teacher remain in the course without the name of the author.
+Install the plugin, turn editing on in a course and add the block SpaceDeck. That is enough for the cards from quizzes; no further plugin is needed. The defaults for the site are under Site administration > Plugins > Blocks > SpaceDeck, for example the ten new cards a day.
 
-### Setting it up
+**What is stored about a student**
 
-1. Install the plugin and complete the upgrade.
-2. Check the site defaults under Site administration > Plugins > Blocks > SpaceDeck, for example the ten new cards a day.
-3. Turn editing on in a course and add the block SpaceDeck.
-4. Open the block settings, choose the deck mode and enter the exam date if there is one.
-5. Choose Manage deck in the block to write or import cards.
+Their own cards, every rating, how well each card is remembered, votes and reports about faulty cards. This stays in your Moodle, can be exported and deleted through the Privacy API, and is sent to nobody.
 
-### Before you decide
+## Pictures
 
-- Removing the block from a course deletes its cards and the progress of the students in that course.
-- All courses use the standard values of the FSRS memory model. They are not adjusted to your own students.
-- Some question types cannot be turned into cards. The import lists every question it left out, with the reason.
-- Pictures on personal cards from quiz mistakes are lost when a course is restored on another site.
-- The plugin needs no other plugin. It is tested on PostgreSQL and MariaDB.
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
+
+1. SpaceDeck. Almost forgotten. Time to see it again. The chance to remember a card falls to 90% and is lifted again by reviews on day 3, 14 and 49. Without a review it falls below 50%.
+2. The block in a course: 4 cards due today, 3 new ones, exam readiness 65 percent, 24 days until the exam and a study streak of 6 days.
+3. A review session with one card. The learner rates it as again, hard, good or easy, and each button shows when the card comes back.
+4. The teacher's page with all cards of the course Cell Biology: question, answer, topic, status, and a learner's card that waits for approval.
+5. Class memory: how many days the class remembers each topic and how often it was forgotten. Energy lasts 2.6 days, genetics 31.9 days.
+6. The import page: turn a category of the question bank into cards, or load cards from a file or pasted text.
 
 ## Tags
 
