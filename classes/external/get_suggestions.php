@@ -56,7 +56,10 @@ class get_suggestions extends external_api {
     }
 
     /**
-     * Waiting suggestions, most voted first. The list is empty while the deck is paused.
+     * Waiting suggestions. Those the learner can still vote for come first, the most voted ones on top.
+     *
+     * The list is empty while the deck is paused. Without this order, a course with more suggestions than fit into one list
+     * would never show the rest.
      *
      * @param int $courseid Course.
      * @return array
@@ -70,10 +73,20 @@ class get_suggestions extends external_api {
         $userid = (int)$USER->id;
 
         $open = in_array(deck::SOURCE_STUDENT, deck::sources_for_mode($config->deckmode), true);
-        $result = ['open' => $open, 'promotevotes' => deck::promote_votes(), 'cards' => []];
-        if (!$open || deck::is_frozen($config, time())) {
+        $frozen = deck::is_frozen($config, time());
+        $result = [
+            'open' => $open,
+            'frozen' => $frozen,
+            'promotevotes' => deck::promote_votes(),
+            'waiting' => 0,
+            'tovote' => 0,
+            'cards' => [],
+        ];
+        if (!$open || $frozen) {
             return $result;
         }
+        $result['waiting'] = deck::count_awaiting_approval($courseid);
+        $result['tovote'] = deck::count_awaiting_vote($courseid, $userid);
         $sql = "SELECT c.id, c.fronthtml, c.fronthtmlformat, c.backhtml, c.backhtmlformat, c.tags, c.votes, c.creatorid,
                        v.id AS voteid
                   FROM {block_spacedeck_cards} c
@@ -81,9 +94,11 @@ class get_suggestions extends external_api {
                  WHERE c.courseid = :courseid
                    AND c.source = :source
                    AND c.status = :pending
-              ORDER BY c.votes DESC, c.timecreated DESC, c.id DESC";
+              ORDER BY CASE WHEN v.id IS NOT NULL OR c.creatorid = :authorid THEN 1 ELSE 0 END,
+                       c.votes DESC, c.timecreated DESC, c.id DESC";
         $records = $DB->get_records_sql($sql, [
             'userid' => $userid,
+            'authorid' => $userid,
             'courseid' => $courseid,
             'source' => deck::SOURCE_STUDENT,
             'pending' => deck::STATUS_PENDING,
@@ -133,10 +148,13 @@ class get_suggestions extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'open' => new external_value(PARAM_BOOL, 'Whether the deck takes learner cards'),
+            'frozen' => new external_value(PARAM_BOOL, 'Whether the deck is paused for an exam, which empties the list'),
             'promotevotes' => new external_value(
                 PARAM_INT,
                 'Votes that bring a card into the deck, or 0 for teacher approval only'
             ),
+            'waiting' => new external_value(PARAM_INT, 'Suggestions waiting in the course, also those beyond the list'),
+            'tovote' => new external_value(PARAM_INT, 'Waiting suggestions of others the current user has not voted for'),
             'cards' => new external_multiple_structure(new external_single_structure([
                 'id' => new external_value(PARAM_INT, 'Card id'),
                 'fronthtml' => new external_value(PARAM_RAW, 'Prompt side, formatted'),

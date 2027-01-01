@@ -16,6 +16,9 @@ then back to the course.
 **You** can add cards for everybody, take them from the question bank, or import them from Anki, CSV or Moodle XML. You see which
 topics the class forgets fastest.
 
+**Classmates** can suggest cards and vote for the ones they find good, if you allow it in the block. Enough votes, or your approval, bring
+a card into the deck for everybody.
+
 **Before the exam** cards come back earlier, so that they are fresh two days ahead. During the exam you pause the deck.
 
 <p align="center"><img src="docs/screenshots/widget.png" width="300" alt="SpaceDeck block on a course page with due and new cards, exam readiness, exam countdown and study streak"></p>
@@ -52,15 +55,15 @@ administration > Plugins > Install plugins*, then add the block *SpaceDeck* to a
 ## Quality
 
 <details>
-<summary>99 unit tests, 23,928 ratings, learners in six time zones. Not tried on Safari or in the Moodle App.</summary>
+<summary>103 unit tests, 23,928 ratings, learners in six time zones. Not tried on Safari or in the Moodle App.</summary>
 
 <br>
 
-| What | How much (version 1.0.4; rows marked * are from 1.0.3) |
+| What | How much (version 1.1.0; rows marked * are from 1.0.3) |
 |---|---|
-| Unit tests | 99 tests with 516 checks, on Moodle 4.5 and 5.3, each with PostgreSQL and MariaDB |
-| Browser tests | 24 scenarios with 375 steps in Chrome on Moodle 4.5 and 5.3 |
-| JavaScript tests | 28 tests in Node.js 22, among them lost connections, late answers and removed cards |
+| Unit tests | 103 tests with 544 checks, on Moodle 4.5 and 5.3, each with PostgreSQL and MariaDB |
+| Browser tests | 29 scenarios with 462 steps in Chrome on Moodle 4.5 and 5.3 |
+| JavaScript tests | 42 tests in Node.js 22, among them lost connections, late answers, removed cards and double clicks |
 | Data * | two decks with 600 and 100 cards, 23,928 ratings, backup and two restores |
 | Time zones * | learners in six time zones, from Pago Pago to Kiritimati |
 | Roles * | learner, two non-editing teachers with and without a group, teacher and a person outside of the course, also with ids of other people, a wrong session key and invalid ratings |

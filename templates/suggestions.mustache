@@ -1,0 +1,67 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_spacedeck/suggestions
+
+    Waiting suggestions of a course, with the votes each one has. Rendered by block_spacedeck/suggestions from the reply of the
+    block_spacedeck_get_suggestions web service. Both sides of a card come from there as formatted and cleaned HTML.
+
+    Context variables required for this template:
+    * notice - Text shown instead of cards or above them, for example when nothing is waiting.
+    * help - Votes needed, or 0 to leave the explanation out.
+    * more - How many cards of all are shown (shown, waiting), or null when all are.
+    * cards - Waiting cards: id, fronthtml, backhtml, tags, votes, needed, voted, mine.
+
+    Example context (json):
+    {
+        "notice": "",
+        "help": 3,
+        "more": {"shown": 2, "waiting": 64},
+        "cards": [
+            {"id": 7, "fronthtml": "Year of the Treaty of Westphalia?", "backhtml": "1648", "tags": ["Wars"],
+                "votes": 1, "needed": 3, "voted": false, "mine": false},
+            {"id": 8, "fronthtml": "First emperor of Rome?", "backhtml": "Augustus", "tags": [],
+                "votes": 0, "needed": 3, "voted": false, "mine": true}
+        ]
+    }
+}}
+{{#help}}<p class="small text-body-secondary">{{#str}} votehelp, block_spacedeck, {{help}} {{/str}}</p>{{/help}}
+{{#notice}}<p data-region="suggestions-notice">{{notice}}</p>{{/notice}}
+<ul class="list-unstyled mb-0">
+    {{#cards}}
+        <li class="block-spacedeck-suggestion border rounded p-3 mb-3" data-region="suggestion" data-cardid="{{id}}" tabindex="-1">
+            <div class="small text-body-secondary">{{#str}} cardfront, block_spacedeck {{/str}}</div>
+            <div class="block-spacedeck-suggestion-side fw-semibold" id="{{uniqid}}-front-{{id}}">{{{fronthtml}}}</div>
+            <div class="small text-body-secondary mt-2">{{#str}} cardback, block_spacedeck {{/str}}</div>
+            <div class="block-spacedeck-suggestion-side">{{{backhtml}}}</div>
+            {{#tags.0}}
+                <div class="small text-body-secondary mt-2">{{#str}} cardtags, block_spacedeck {{/str}}: {{#tags}}<span class="block-spacedeck-suggestion-tag">{{.}}</span>{{/tags}}</div>
+            {{/tags.0}}
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-3" data-region="suggestion-actions">
+                <span data-region="suggestion-votes">{{#str}} votescount, block_spacedeck, {"votes": {{votes}}, "needed": {{needed}} } {{/str}}</span>
+                {{#mine}}<span class="badge text-bg-secondary">{{#str}} voteown, block_spacedeck {{/str}}</span>{{/mine}}
+                {{^mine}}
+                    <button type="button" class="btn btn-sm {{#voted}}btn-outline-secondary{{/voted}}{{^voted}}btn-outline-primary{{/voted}}"
+                        data-action="vote" data-voted="{{#voted}}1{{/voted}}{{^voted}}0{{/voted}}" aria-describedby="{{uniqid}}-front-{{id}}">{{!
+                        }}{{#voted}}{{#str}} voteundo, block_spacedeck {{/str}}{{/voted}}{{!
+                        }}{{^voted}}{{#str}} vote, block_spacedeck {{/str}}{{/voted}}</button>
+                {{/mine}}
+            </div>
+        </li>
+    {{/cards}}
+</ul>
+{{#more}}<p class="small text-body-secondary mb-0">{{#str}} votemore, block_spacedeck, {"shown": {{shown}}, "waiting": {{waiting}} } {{/str}}</p>{{/more}}

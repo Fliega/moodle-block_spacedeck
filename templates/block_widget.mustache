@@ -58,6 +58,9 @@
         "streak": {"days": 4, "today": true, "active": true},
         "examdays": 9,
         "cansuggest": true,
+        "promotevotes": 3,
+        "canvote": true,
+        "tovote": 2,
         "courses": [],
         "morecourses": 0,
         "player": {"courseid": 2, "limit": 5, "keyboard": false, "showcourse": false, "idprefix": "inline"},
@@ -68,7 +71,7 @@
         }
     }
 }}
-<div class="block-spacedeck" id="{{rootid}}" data-region="block-spacedeck" data-courseid="{{courseid}}">
+<div class="block-spacedeck" id="{{rootid}}" data-region="block-spacedeck" data-courseid="{{courseid}}" data-promotevotes="{{promotevotes}}">
     {{#teacher}}
         <ul class="list-unstyled small text-body-secondary mb-2" data-region="teacher-notes">
             <li>{{#str}} modeinuse, block_spacedeck, {{mode}} {{/str}}</li>
@@ -162,11 +165,19 @@
                     </div>
                 {{/hascards}}
             </div>
-            {{#cansuggest}}
-                <button type="button" class="btn btn-link btn-sm px-0 mt-2" data-action="suggest">
-                    {{#str}} suggestcard, block_spacedeck {{/str}}
-                </button>
-            {{/cansuggest}}
+            <div class="d-flex flex-wrap block-spacedeck-suggest">
+                {{#cansuggest}}
+                    <button type="button" class="btn btn-link btn-sm px-0 mt-2" data-action="suggest">
+                        {{#str}} suggestcard, block_spacedeck {{/str}}
+                    </button>
+                {{/cansuggest}}
+                {{#canvote}}
+                    <button type="button" class="btn btn-link btn-sm px-0 mt-2" data-action="vote-list">
+                        {{#str}} votecards, block_spacedeck {{/str}}
+                        <span class="badge rounded-pill text-bg-primary" data-region="count-vote"{{^tovote}} hidden{{/tovote}}>{{tovote}}</span>
+                    </button>
+                {{/canvote}}
+            </div>
             {{#focus}}
                 <template data-region="focus-template">
                     {{> block_spacedeck/focus_modal }}

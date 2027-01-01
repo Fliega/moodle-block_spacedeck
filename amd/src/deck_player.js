@@ -31,6 +31,7 @@ import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {add as addToast} from 'core/toast';
 import {getString, getStrings} from 'core/str';
+import {openSuggestions} from 'block_spacedeck/suggestions';
 import {clear, prepare, request, tell} from 'block_spacedeck/request';
 import {notifyFilterContentUpdated} from 'core_filters/events';
 
@@ -617,12 +618,13 @@ const textToHtml = (text) => {
  * Let a learner suggest a card for the course deck.
  *
  * @param {number} courseid Course.
+ * @param {number} promotevotes Votes that bring the card into the deck, or 0 when only teachers approve.
  * @returns {Promise<void>}
  */
-const openSuggest = async(courseid) => {
+const openSuggest = async(courseid, promotevotes) => {
     const modal = await ModalSaveCancel.create({
         title: getString('suggestcard', 'block_spacedeck'),
-        body: Templates.render('block_spacedeck/suggest_form', {}),
+        body: Templates.render('block_spacedeck/suggest_form', {promotevotes}),
         buttons: {save: getString('suggestsend', 'block_spacedeck')},
         removeOnClose: true,
         show: true,
@@ -720,7 +722,10 @@ export const init = (rootid) => {
             openOnce(() => openFocus(widget));
         } else if (button.dataset.action === 'suggest') {
             event.preventDefault();
-            openOnce(() => openSuggest(courseid));
+            openOnce(() => openSuggest(courseid, parseInt(widget.dataset.promotevotes, 10) || 0));
+        } else if (button.dataset.action === 'vote-list') {
+            event.preventDefault();
+            openOnce(() => openSuggestions(widget));
         }
     });
 

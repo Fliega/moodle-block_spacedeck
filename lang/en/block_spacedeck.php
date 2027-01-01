@@ -56,7 +56,7 @@ $string['config_deckmode_help'] = 'What this means:
 * **Quiz mistakes and teacher cards**: each learner gets cards for the quiz questions they missed, plus the cards you write. Recommended for most courses.
 * **Quiz mistakes only**: only cards built from missed quiz questions. Nothing to write; works best with a good question bank.
 * **Teacher cards only**: only the cards you write, such as vocabulary, formulas or definitions.
-* **Teacher and learner cards**: learners can suggest cards. You approve them before they join the shared deck.
+* **Teacher and learner cards**: learners can suggest cards. They join the shared deck once you approve them or, if the site allows it, enough classmates vote for them.
 
 What happens if I change this? Learners keep their progress on every card. Cards from a source you turn off are simply left out of the queue until you turn it back on.';
 $string['config_examdate'] = 'Exam date';
@@ -192,6 +192,7 @@ $string['memory_learners'] = 'Learners';
 $string['memory_reviews'] = 'Reviews';
 $string['memory_stability'] = 'Memory lasts';
 $string['memoryhelp'] = 'Topics the class forgets fastest come first. "Memory lasts" is the mean number of days before recall drops to 90%; "Forgotten" is how often a learned card was forgotten, per review. Topics studied by fewer than {$a} learners are left out so nobody can be singled out.';
+$string['mobile_suggestions'] = 'To suggest cards or vote for those of classmates, open the course in a browser.';
 $string['mobile_swipehint'] = 'Swipe left for Again, right for Good.';
 $string['mode_auto'] = 'Quiz mistakes only';
 $string['mode_collaborative'] = 'Teacher and learner cards';
@@ -300,7 +301,8 @@ $string['streak'] = 'Study streak in days: {$a}';
 $string['studyonly'] = 'Study only';
 $string['studytag'] = 'Tag';
 $string['suggestcard'] = 'Suggest a card';
-$string['suggesthelp'] = 'Your card joins the course deck once your teacher approves it or enough classmates vote for it.';
+$string['suggesthelp'] = 'Your card joins the course deck once your teacher approves it.';
+$string['suggesthelpvotes'] = 'Your card joins the course deck once your teacher approves it or enough classmates vote for it. Votes needed: {$a}.';
 $string['suggestsend'] = 'Suggest';
 $string['suggestsent'] = 'Thanks. Your card is waiting for approval.';
 $string['tab_cards'] = 'Cards';
@@ -311,4 +313,14 @@ $string['task_extractattempt'] = 'Build review cards from a quiz attempt';
 $string['task_maintaindecks'] = 'Release quiz cards and move schedules past ended pauses';
 $string['topic_untagged'] = 'No tag';
 $string['viewcards'] = 'View cards';
+$string['vote'] = 'Vote for this card';
+$string['votecards'] = 'Vote on suggestions';
+$string['voteempty'] = 'No cards of classmates are waiting for votes.';
+$string['votehelp'] = 'Classmates suggested these cards. A card joins the course deck once it has enough votes or your teacher approves it. Votes needed: {$a}. Names are not shown.';
+$string['votemore'] = '{$a->shown} of {$a->waiting} waiting cards are shown. Open this window again after voting to see others.';
+$string['voteown'] = 'Your card';
+$string['votepromoted'] = 'This card is in the course deck now. It comes up in one of your next sessions.';
 $string['votes'] = 'Votes: {$a}';
+$string['votescount'] = 'Votes: {$a->votes} of {$a->needed}';
+$string['voteteacher'] = 'Only teachers approve suggested cards on this site.';
+$string['voteundo'] = 'Take my vote back';

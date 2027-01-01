@@ -412,6 +412,31 @@ class deck {
     }
 
     /**
+     * Number of suggestions of others in a course that a learner has not voted for yet.
+     *
+     * @param int $courseid Course.
+     * @param int $userid Learner.
+     * @return int
+     */
+    public static function count_awaiting_vote(int $courseid, int $userid): int {
+        global $DB;
+        return $DB->count_records_sql(
+            "SELECT COUNT(c.id)
+               FROM {block_spacedeck_cards} c
+          LEFT JOIN {block_spacedeck_votes} v ON v.cardid = c.id AND v.userid = :userid
+              WHERE c.courseid = :courseid AND c.source = :source AND c.status = :pending
+                AND v.id IS NULL AND c.creatorid <> :authorid",
+            [
+                'userid' => $userid,
+                'courseid' => $courseid,
+                'source' => self::SOURCE_STUDENT,
+                'pending' => self::STATUS_PENDING,
+                'authorid' => $userid,
+            ]
+        );
+    }
+
+    /**
      * Number of active cards in a course the learner has never studied, for the given mode.
      *
      * @param int $userid Learner.

@@ -113,6 +113,9 @@ class block_widget implements renderable, templatable {
             deck::new_remaining_today($this->userid, $this->courseid, $config, $this->now),
             deck::count_unseen($this->userid, $this->courseid, $config->deckmode)
         );
+        $takescards = in_array(deck::SOURCE_STUDENT, deck::sources_for_mode($config->deckmode), true);
+        // Votes decide nothing where only teachers approve cards, so no one is asked for them there.
+        $promotevotes = $takescards ? deck::promote_votes() : 0;
         $readiness = insights::readiness($this->userid, $this->courseid, $config, $this->now);
         $percent = (int)round($readiness['readiness'] * 100);
         $data += [
@@ -128,8 +131,10 @@ class block_widget implements renderable, templatable {
             ] : null,
             'streak' => $this->streak_data([$this->courseid]),
             'examdays' => $config->examdate > $this->now ? insights::days_until($config->examdate, $this->now) : 0,
-            'cansuggest' => in_array(deck::SOURCE_STUDENT, deck::sources_for_mode($config->deckmode), true)
-                && has_capability('block/spacedeck:submitcards', $context),
+            'cansuggest' => $takescards && has_capability('block/spacedeck:submitcards', $context),
+            'promotevotes' => $promotevotes,
+            'canvote' => $promotevotes > 0,
+            'tovote' => $promotevotes ? deck::count_awaiting_vote($this->courseid, $this->userid) : 0,
             'focus' => $this->focus_data(
                 insights::section_names($this->courseid, !has_capability('block/spacedeck:managecards', $context)),
                 deck::study_tags($this->userid, $this->courseid, $config),
