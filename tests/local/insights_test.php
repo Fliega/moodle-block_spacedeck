@@ -24,7 +24,7 @@ namespace block_spacedeck\local;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_spacedeck\local\insights
  */
@@ -152,5 +152,37 @@ final class insights_test extends \advanced_testcase {
         $this->assertSame(insights::heat_level(30.0), $topics[1]->level);
         $this->assertSame(0, insights::heat_level(0.5));
         $this->assertSame(4, insights::heat_level(90.0));
+    }
+
+    /**
+     * Days until the exam follow the calendar of the learner, also when the clocks change on the way.
+     *
+     * @dataProvider days_until_provider
+     * @param string $timezone Time zone of the learner.
+     * @param string $now Local time of the learner.
+     * @param string $exam Time of the exam.
+     * @param int $days Expected days.
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('days_until_provider')]
+    public function test_days_until(string $timezone, string $now, string $exam, int $days): void {
+        $this->resetAfterTest();
+        $this->setTimezone($timezone);
+        $at = fn(string $time): int => (new \DateTimeImmutable($time, new \DateTimeZone($timezone)))->getTimestamp();
+        $this->assertSame($days, insights::days_until($at($exam), $at($now)));
+    }
+
+    /**
+     * Exams around the change of the clocks.
+     *
+     * @return array<string, array>
+     */
+    public static function days_until_provider(): array {
+        return [
+            'clocks go back, just after midnight' => ['Europe/Zurich', '2026-10-23 00:30', '2026-10-26 00:00', 3],
+            'clocks go forward, late in the evening' => ['Europe/Zurich', '2026-03-28 23:30', '2026-03-30 00:00', 2],
+            'an ordinary week' => ['Europe/Zurich', '2026-05-04 09:00', '2026-05-11 00:00', 7],
+            'later on the same day' => ['America/New_York', '2026-05-10 09:00', '2026-05-10 18:00', 1],
+        ];
     }
 }

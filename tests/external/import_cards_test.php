@@ -30,7 +30,7 @@ use core_external\external_api;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_spacedeck\external\import_cards
  * @covers     \block_spacedeck\local\card_importer
@@ -292,5 +292,15 @@ final class import_cards_test extends \advanced_testcase {
 
         $this->setUser($classmate);
         $this->assertSame(1, $this->call((int)$course->id, [$card])['created']);
+    }
+
+    /**
+     * Tags keep signs such as "<" and lose HTML.
+     *
+     * @return void
+     */
+    public function test_tags_with_signs(): void {
+        $this->assertSame('p<0.05,A & B,Bold', card_importer::clean_tags(' p<0.05 , A & B,<b>Bold</b>,bold,<i></i>'));
+        $this->assertSame('n<30,n>30', card_importer::clean_tags('n<30 n>30'));
     }
 }

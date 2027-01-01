@@ -19,7 +19,7 @@
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class block_spacedeck_generator extends testing_block_generator {

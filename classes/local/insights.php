@@ -30,7 +30,7 @@ use stdClass;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class insights {
@@ -140,6 +140,21 @@ class insights {
             $day = $day->modify('-1 day');
         }
         return ['days' => $count, 'today' => $today];
+    }
+
+    /**
+     * Days on the calendar of the current user until a time that lies ahead, at least 1.
+     *
+     * Counted from noon to noon: a day on which the clocks change has 23 or 25 hours.
+     *
+     * @param int $time Time ahead.
+     * @param int $now Current time.
+     * @return int
+     */
+    public static function days_until(int $time, int $now): int {
+        $timezone = core_date::get_user_timezone_object();
+        $noon = fn(int $at): int => (new DateTimeImmutable('@' . $at))->setTimezone($timezone)->setTime(12, 0)->getTimestamp();
+        return max(1, (int)round(($noon($time) - $noon($now)) / DAYSECS));
     }
 
     /**

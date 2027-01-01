@@ -33,7 +33,7 @@ use stdClass;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class card_importer {
@@ -337,7 +337,7 @@ class card_importer {
         $separator = str_contains($tags, ',') ? ',' : ' ';
         $clean = [];
         foreach (explode($separator, $tags) as $tag) {
-            $tag = core_text::substr(clean_param(trim(preg_replace('/\s+/u', ' ', $tag)), PARAM_TEXT), 0, 50);
+            $tag = core_text::substr(self::clean_tag(trim((string)preg_replace('/\s+/u', ' ', fix_utf8($tag)))), 0, 50);
             $key = core_text::strtolower($tag);
             if ($tag !== '' && !isset($clean[$key])) {
                 $clean[$key] = $tag;
@@ -350,6 +350,19 @@ class card_importer {
             $joined = implode(',', $clean);
         }
         return $joined;
+    }
+
+    /**
+     * Take the HTML out of a tag. A sign as in "p<0.05" is no HTML, although strip_tags() would cut the text there.
+     *
+     * @param string $tag Tag as typed.
+     * @return string
+     */
+    private static function clean_tag(string $tag): string {
+        if (preg_match('~<(span|lang)\b[^>]*\blang=~i', $tag)) {
+            return clean_param($tag, PARAM_TEXT);
+        }
+        return trim((string)preg_replace('~</?[a-z][^<>]*>~i', '', $tag));
     }
 
     /**

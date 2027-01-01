@@ -19,7 +19,7 @@
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -40,6 +40,10 @@ $action = optional_param('action', '', PARAM_ALPHA);
 $cardid = optional_param('cardid', 0, PARAM_INT);
 
 $course = get_course($courseid);
+// The login page leads back to this address. Without it a teacher whose login has ended sees an error about a missing course.
+// Only the form is repeated: all other actions need a new session key.
+$wanted = ['courseid' => $courseid] + ($action === 'edit' ? ['action' => $action, 'cardid' => $cardid] : []);
+$PAGE->set_url(new moodle_url('/blocks/spacedeck/manage_deck.php', $wanted));
 require_login($course);
 $context = context_course::instance($courseid);
 $tabs = manage_page::tabs_for($context);

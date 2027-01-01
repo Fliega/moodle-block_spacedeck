@@ -19,12 +19,14 @@
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 use block_spacedeck\local\card_files;
+use block_spacedeck\local\card_importer;
 use block_spacedeck\local\deck;
+use block_spacedeck\scheduler\fsrs_engine;
 
 /**
  * Restores cards, and with user data the learners' progress, votes and reports.
@@ -35,7 +37,7 @@ use block_spacedeck\local\deck;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class restore_spacedeck_block_structure_step extends restore_structure_step {
@@ -74,6 +76,21 @@ class restore_spacedeck_block_structure_step extends restore_structure_step {
         $data = (object)$data;
         $oldid = (int)$data->id;
 
+        // A backup file can be changed by hand, and may come from anybody.
+        $known = [deck::SOURCE_CURATED, deck::SOURCE_QUIZ, deck::SOURCE_STUDENT];
+        if (!in_array($data->source, $known, true) || ($data->source === deck::SOURCE_QUIZ && empty($data->ownerid))) {
+            // Without its owner a card from a quiz would show the right answer to everybody.
+            return self::SKIP_ALL_CHILDREN;
+        }
+        if (!in_array($data->status, [deck::STATUS_ACTIVE, deck::STATUS_PENDING, deck::STATUS_HIDDEN], true)) {
+            $data->status = deck::STATUS_HIDDEN;
+        }
+        foreach (['fronthtmlformat', 'backhtmlformat'] as $field) {
+            $formats = [FORMAT_MOODLE, FORMAT_HTML, FORMAT_PLAIN, FORMAT_MARKDOWN];
+            $data->$field = in_array((int)$data->$field, $formats, true) ? (int)$data->$field : FORMAT_HTML;
+        }
+        $data->tags = card_importer::clean_tags((string)$data->tags . ',');
+
         if (!empty($data->ownerid)) {
             $ownerid = $this->get_mappingid('user', $data->ownerid);
             if (!$ownerid) {
@@ -107,7 +124,14 @@ class restore_spacedeck_block_structure_step extends restore_structure_step {
     public function process_block_spacedeck_state($data) {
         global $DB;
         $data = $this->with_card_and_user((object)$data);
-        if ($data !== null) {
+        if ($data !== null && self::is_memory_state($data->state)) {
+            // Values the scheduler can work with.
+            $data->difficulty = self::within($data->difficulty, 1, 10);
+            $data->stability = self::within($data->stability, 0.1, 36500);
+            $data->retrievability = self::within($data->retrievability, 0, 1);
+            foreach (['reps', 'lapses', 'lastreview', 'nextdue'] as $field) {
+                $data->$field = (int)self::within($data->$field, 0, 9999999999);
+            }
             $DB->insert_record('block_spacedeck_state', $data);
         }
     }
@@ -121,8 +145,13 @@ class restore_spacedeck_block_structure_step extends restore_structure_step {
     public function process_block_spacedeck_log($data) {
         global $DB;
         $data = $this->with_card_and_user((object)$data);
-        if ($data !== null) {
+        $rating = (int)($data->rating ?? 0);
+        $israting = $rating >= fsrs_engine::RATING_AGAIN && $rating <= fsrs_engine::RATING_EASY;
+        if ($data !== null && $israting && self::is_memory_state($data->state)) {
             $data->courseid = $this->get_courseid();
+            $data->responsetimems = (int)self::within($data->responsetimems, 0, HOURSECS * 1000);
+            $data->elapseddays = self::within($data->elapseddays, 0, 36500);
+            $data->scheduleddays = self::within($data->scheduleddays, 0, 36500);
             $DB->insert_record('block_spacedeck_logs', $data);
         }
     }
@@ -151,6 +180,7 @@ class restore_spacedeck_block_structure_step extends restore_structure_step {
         global $DB;
         $data = $this->with_card_and_user((object)$data);
         if ($data !== null) {
+            $data->reason = in_array($data->reason, deck::FLAG_REASONS, true) ? $data->reason : 'other';
             $DB->insert_record('block_spacedeck_flags', $data);
         }
     }
@@ -241,6 +271,33 @@ class restore_spacedeck_block_structure_step extends restore_structure_step {
         }
         $newid = $this->get_mappingid($itemname, $oldid);
         return $newid ? (int)$newid : null;
+    }
+
+    /**
+     * Keep a number between two limits.
+     *
+     * @param mixed $value Value from the file.
+     * @param float $min Lowest value.
+     * @param float $max Highest value.
+     * @return float
+     */
+    private static function within($value, float $min, float $max): float {
+        return min($max, max($min, (float)$value));
+    }
+
+    /**
+     * Whether the file names a state the scheduler knows.
+     *
+     * @param mixed $state Name from the file.
+     * @return bool
+     */
+    private static function is_memory_state($state): bool {
+        return in_array($state, [
+            fsrs_engine::STATE_NEW,
+            fsrs_engine::STATE_LEARNING,
+            fsrs_engine::STATE_REVIEW,
+            fsrs_engine::STATE_RELEARNING,
+        ], true);
     }
 
     /**

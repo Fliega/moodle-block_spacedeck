@@ -40,7 +40,7 @@ use stdClass;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class get_queue extends external_api {
@@ -73,7 +73,7 @@ class get_queue extends external_api {
                 self::DEFAULT_LIMIT
             ),
             'tag' => new external_value(
-                PARAM_TEXT,
+                PARAM_RAW,
                 'Only cards with this tag, ignoring case, or empty for all. Ignored when courseid is 0',
                 VALUE_DEFAULT,
                 ''
@@ -253,7 +253,7 @@ class get_queue extends external_api {
             'backhtml' => $back,
             'backhtmlformat' => $backformat,
             'tags' => array_map(
-                fn(string $tag): string => self::plain_text($tag, $context),
+                fn(string $tag): string => deck::plain_name($tag, $context),
                 $tags
             ),
             'isnew' => $memory === null,

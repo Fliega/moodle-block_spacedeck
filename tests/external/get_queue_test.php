@@ -29,7 +29,7 @@ use core_external\external_api;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_spacedeck\external\get_queue
  * @covers     \block_spacedeck\local\queue
@@ -288,5 +288,29 @@ final class get_queue_test extends \advanced_testcase {
         $this->setUser($outsider);
         $this->expectException(\require_login_exception::class);
         $this->call((int)$course->id);
+    }
+
+    /**
+     * With the usual setting of Moodle a tag such as "p<0.05" stays whole, can be chosen and finds its cards.
+     *
+     * @return void
+     */
+    public function test_tag_with_sign(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course();
+        $deckgen->create_course_deck((int)$course->id, ['deckmode' => deck::MODE_HYBRID]);
+        $deckgen->create_card(['courseid' => $course->id, 'tags' => 'Tests,p<0.05']);
+        $deckgen->create_card(['courseid' => $course->id, 'tags' => 'Tests']);
+        $learner = $generator->create_and_enrol($course, 'student');
+        $this->setUser($learner);
+        $config = deck::course_config((int)$course->id);
+        $widget = new \block_spacedeck\output\block_widget((int)$course->id, (int)$learner->id, $config, time());
+        $tags = $widget->export_for_template($PAGE->get_renderer('core'))['focus']['tags'];
+        $this->assertSame(['p<0.05', 'Tests'], array_column($tags, 'name'));
+        $cards = $this->call((int)$course->id, 0, 20, $tags[0]['value'])['cards'];
+        $this->assertSame([['Tests', 'p<0.05']], array_column($cards, 'tags'));
     }
 }

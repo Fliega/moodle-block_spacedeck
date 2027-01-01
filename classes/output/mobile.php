@@ -30,7 +30,7 @@ use context_course;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class mobile {
@@ -215,6 +215,10 @@ that.sdRate = function(rating) {
     }).catch(function(error) {
         that.sd.busy = false;
         showError(error);
+        if (error && error.errorcode === 'error_cardnotfound') {
+            // The teacher has removed the card. It can never be rated, so the session goes on without it.
+            show(that.sd.index + 1);
+        }
     });
 };
 

@@ -35,7 +35,7 @@ use stdClass;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class manage_page implements renderable, templatable {
@@ -228,7 +228,7 @@ class manage_page implements renderable, templatable {
             'front' => $this->preview((string)$card->fronthtml, (int)$card->fronthtmlformat),
             'back' => $this->preview((string)$card->backhtml, (int)$card->backhtmlformat),
             'tags' => array_map(
-                fn(string $tag): string => format_string($tag, true, ['context' => $this->context, 'escape' => false]),
+                fn(string $tag): string => deck::plain_name($tag, $this->context),
                 deck::split_tags((string)$card->tags)
             ),
             'section' => $card->sectionid ? ($sections[(int)$card->sectionid] ?? '') : '',
@@ -257,17 +257,19 @@ class manage_page implements renderable, templatable {
      */
     private function export_reports(): array {
         $reports = [];
+        $known = $this->known_learners();
         foreach ($this->moderation->open_flags() as $flag) {
+            $isknown = $known === null || isset($known[(int)$flag->reporterid]);
             $reports[] = [
                 'cardid' => (int)$flag->cardid,
                 'front' => $this->preview((string)$flag->fronthtml, (int)$flag->fronthtmlformat),
                 'reason' => get_string('flag_' . $flag->reason, 'block_spacedeck'),
                 'details' => (string)$flag->details,
                 'hasdetails' => trim((string)$flag->details) !== '',
-                'reporter' => fullname($flag),
-                'reporterurl' => (new moodle_url('/user/view.php', [
+                'reporter' => $isknown ? fullname($flag) : get_string('othergroup', 'block_spacedeck'),
+                'reporterurl' => $isknown ? (new moodle_url('/user/view.php', [
                     'id' => (int)$flag->reporterid, 'course' => $this->context->instanceid,
-                ]))->out(false),
+                ]))->out(false) : null,
                 'time' => userdate((int)$flag->timecreated, get_string('strftimedatetimeshort', 'core_langconfig')),
                 'ispersonal' => $flag->ownerid !== null,
                 'canhide' => $flag->ownerid === null && $flag->status !== deck::STATUS_HIDDEN,
@@ -280,6 +282,30 @@ class manage_page implements renderable, templatable {
             'hasreports' => (bool)$reports,
             'returnurl' => $this->url(['tab' => self::TAB_REPORTS])->out_as_local_url(false),
         ];
+    }
+
+    /**
+     * People whose names the current user may see in this course.
+     *
+     * With separate groups and without the right to see all of them, these are the members of the own groups. Groups made only
+     * for messages do not count.
+     *
+     * @return array<int, bool>|null User ids as keys, or null for everybody.
+     */
+    private function known_learners(): ?array {
+        global $USER;
+        $course = get_course((int)$this->context->instanceid);
+        if (
+            (int)groups_get_course_groupmode($course) !== SEPARATEGROUPS
+            || has_capability('moodle/site:accessallgroups', $this->context)
+        ) {
+            return null;
+        }
+        $known = [(int)$USER->id => true];
+        foreach (groups_get_all_groups((int)$course->id, (int)$USER->id, 0, 'g.*', true, true) as $group) {
+            $known += array_fill_keys(array_map('intval', array_keys($group->members)), true);
+        }
+        return $known;
     }
 
     /**
@@ -318,7 +344,7 @@ class manage_page implements renderable, templatable {
         $topics = [];
         foreach (insights::class_memory((int)$this->context->instanceid, $this->config) as $topic) {
             $topics[] = [
-                'name' => format_string($topic->name, true, ['context' => $this->context, 'escape' => false]),
+                'name' => deck::plain_name($topic->name, $this->context),
                 'cards' => $topic->cards,
                 'learners' => $topic->learners,
                 'reviews' => $topic->reviews,
@@ -349,6 +375,6 @@ class manage_page implements renderable, templatable {
     private function preview(string $html, int $format): string {
         $formatted = format_text($html, $format, ['context' => $this->context, 'filter' => false]);
         $text = html_entity_decode(strip_tags(str_replace('<', ' <', $formatted)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        return shorten_text(trim(preg_replace('/\s+/u', ' ', $text)), self::PREVIEW_LENGTH);
+        return deck::shorten(trim(preg_replace('/\s+/u', ' ', $text)), self::PREVIEW_LENGTH);
     }
 }

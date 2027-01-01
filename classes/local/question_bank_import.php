@@ -39,7 +39,7 @@ use Throwable;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class question_bank_import {
@@ -143,7 +143,7 @@ class question_bank_import {
      * @return array
      */
     private function question_card(stdClass $record, int $contextid, string $tags): array {
-        $label = format_string($record->name, true, ['context' => $this->context]);
+        $label = deck::plain_name((string)$record->name, $this->context);
         if (in_array($record->qtype, self::SKIPPED_TYPES, true)) {
             return ['error' => get_string('error_questiontype', 'block_spacedeck', ['name' => $label, 'type' => $record->qtype])];
         }

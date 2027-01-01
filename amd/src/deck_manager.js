@@ -19,14 +19,14 @@
  *
  * @module     block_spacedeck/deck_manager
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {getString} from 'core/str';
-import {IMPORT_TIMEOUT, request} from 'block_spacedeck/request';
+import {clear, IMPORT_TIMEOUT, prepare, request, tell} from 'block_spacedeck/request';
 
 /**
  * Ask before a card is deleted, then send the form.
@@ -110,6 +110,27 @@ const showResult = async(region, result, summaryText, noteText = null) => {
 };
 
 /**
+ * Text of a file, also of one that was not saved as UTF-8.
+ *
+ * Spreadsheets save "Unicode text" as UTF-16, and CSV in the character set of Windows. Read as UTF-8, every umlaut and
+ * accent of such a file is lost.
+ *
+ * @param {File} file
+ * @returns {Promise<string>}
+ */
+const readFile = async(file) => {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes[0] === 0xFF && bytes[1] === 0xFE) {
+        return new TextDecoder('utf-16le').decode(bytes);
+    }
+    try {
+        return new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+    } catch (error) {
+        return new TextDecoder('windows-1252').decode(bytes);
+    }
+};
+
+/**
  * Wire up the import form.
  *
  * @param {HTMLFormElement} form Import form.
@@ -131,12 +152,11 @@ const registerImport = (form, courseid) => {
         if (guessed) {
             format.value = guessed;
         }
-        const reader = new FileReader();
-        reader.addEventListener('load', () => {
-            content.value = String(reader.result);
+        readFile(file).then((text) => {
+            content.value = text;
             content.classList.remove('is-invalid');
-        });
-        reader.readAsText(file);
+            return text;
+        }).catch(Notification.exception);
     });
 
     form.addEventListener('submit', async(event) => {
@@ -149,6 +169,7 @@ const registerImport = (form, courseid) => {
         }
         const pending = new Pending('block_spacedeck/deck_manager:import');
         submit.disabled = true;
+        clear(form);
         try {
             const response = await request('block_spacedeck_import_cards', {
                 courseid,
@@ -166,7 +187,8 @@ const registerImport = (form, courseid) => {
                 listlink.hidden = false;
             }
         } catch (error) {
-            Notification.exception(error);
+            result.replaceChildren();
+            tell(form, error);
         } finally {
             submit.disabled = false;
             pending.resolve();
@@ -189,6 +211,7 @@ const registerQuestionBank = (form, courseid) => {
         event.preventDefault();
         const pending = new Pending('block_spacedeck/deck_manager:questions');
         submit.disabled = true;
+        clear(form);
         try {
             const response = await request('block_spacedeck_import_questions', {
                 courseid,
@@ -208,7 +231,8 @@ const registerQuestionBank = (form, courseid) => {
                 listlink.hidden = false;
             }
         } catch (error) {
-            Notification.exception(error);
+            result.replaceChildren();
+            tell(form, error);
         } finally {
             submit.disabled = false;
             pending.resolve();
@@ -227,6 +251,7 @@ export const init = (courseid) => {
         return;
     }
     root.dataset.initialised = '1';
+    prepare();
     registerDeleteConfirm(root);
     const form = root.querySelector('[data-region="import-form"]');
     if (form) {

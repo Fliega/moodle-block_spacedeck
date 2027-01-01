@@ -37,7 +37,7 @@ use core_external\util;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class get_suggestions extends external_api {
@@ -114,7 +114,7 @@ class get_suggestions extends external_api {
                 'backhtml' => $back,
                 'backhtmlformat' => $backformat,
                 'tags' => array_map(
-                    fn(string $tag): string => get_queue::plain_text($tag, $context),
+                    fn(string $tag): string => deck::plain_name($tag, $context),
                     $tags
                 ),
                 'votes' => (int)$card->votes,
