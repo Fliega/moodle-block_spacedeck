@@ -60,6 +60,55 @@ class behat_block_spacedeck extends behat_base {
     }
 
     /**
+     * Parts of the pages that steps can name.
+     *
+     * | Suggestion | Prompt side of the card | One card in the window with the suggestions |
+     *
+     * @return behat_component_named_selector[]
+     */
+    public static function get_partial_named_selectors(): array {
+        return [
+            new behat_component_named_selector('Suggestion', [
+                "//li[@data-region='suggestion'][contains(normalize-space(.), %locator%)]",
+            ]),
+        ];
+    }
+
+    /**
+     * Puts the keyboard on the vote button of one card, as the Tab key does.
+     *
+     * @When I focus the vote button of the suggestion :front
+     * @param string $front Prompt side of the card.
+     */
+    public function i_focus_the_vote_button(string $front): void {
+        $this->find_vote_button($front)->focus();
+    }
+
+    /**
+     * Checks that the keyboard is still on the vote button of one card.
+     *
+     * @Then the vote button of the suggestion :front should have the focus
+     * @param string $front Prompt side of the card.
+     */
+    public function the_vote_button_has_focus(string $front): void {
+        $id = $this->find_vote_button($front)->getAttribute('aria-describedby');
+        if ($this->evaluate_script("document.activeElement.getAttribute('aria-describedby')") !== $id) {
+            throw new Exception('The focus has left the vote button');
+        }
+    }
+
+    /**
+     * Vote button of one card in the open window.
+     *
+     * @param string $front Prompt side of the card.
+     * @return \Behat\Mink\Element\NodeElement
+     */
+    private function find_vote_button(string $front): \Behat\Mink\Element\NodeElement {
+        $text = behat_context_helper::escape($front);
+        return $this->find('xpath', "//li[@data-region='suggestion'][contains(., $text)]//button[@data-action='vote']");
+    }
+
+    /**
      * Ends the session of a person while a page is open in the browser.
      *
      * @Given the session of :username ends beside the SpaceDeck block

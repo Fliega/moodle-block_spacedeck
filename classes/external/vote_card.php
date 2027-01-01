@@ -57,7 +57,7 @@ class vote_card extends external_api {
      * @param int $cardid Card.
      * @param bool $vote Whether to vote.
      * @return array
-     * @throws moodle_exception When the card is the learner's own suggestion.
+     * @throws moodle_exception When the deck is paused or the card is the learner's own suggestion.
      */
     public static function execute(int $cardid, bool $vote = true): array {
         global $DB, $USER;
@@ -71,11 +71,14 @@ class vote_card extends external_api {
         self::validate_context($context);
         $config = card_access::require_deck($context);
         card_access::require_allowed(card_access::is_votable($card, $config));
+        $now = time();
+        if (deck::is_frozen($config, $now)) {
+            throw new moodle_exception('error_deckpaused', 'block_spacedeck');
+        }
         if ((int)$card->creatorid === $userid) {
             throw new moodle_exception('error_ownvote', 'block_spacedeck');
         }
 
-        $now = time();
         $changed = self::apply_vote($cardid, $userid, $vote, $now);
 
         $votes = $DB->count_records('block_spacedeck_votes', ['cardid' => $cardid]);

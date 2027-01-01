@@ -60,9 +60,22 @@ One import holds up to 500 cards.
 
 ## Suggestions by learners
 
-In the mode with teacher and learner cards, learners suggest cards from the block and vote on the suggestions of others.
-A suggestion joins the deck when a teacher approves it or when it reaches the vote threshold of the site. Learners
-suggest up to 10 cards at a time, and at most 50 of their suggestions can wait in a course.
+In the mode with teacher and learner cards, learners write cards with *Suggest a card* in the block. Learners suggest up to 10
+cards at a time, and at most 50 of their suggestions can wait in a course.
+
+A suggestion joins the deck when you approve it under *Manage deck > Cards > Waiting*, or when enough classmates vote for it. The
+number of votes is a setting of the site, 3 by default.
+
+With *Vote on suggestions* in the block, learners see the waiting cards with question, answer and votes so far. They can vote for
+each card once and take the vote back while the card waits. They cannot vote for their own cards, and they do not see who wrote a
+card. The number beside the button says how many cards still wait for their vote.
+
+- You do not have to wait for votes, and a card you hide or delete cannot come back through votes.
+- Votes say that classmates like a card, not that its answer is right. To read every card first, ask your administrator to set
+  the votes to 0. Learners are then not asked for votes.
+- A card voted into the deck is a normal card. You can edit, hide or delete it at any time.
+- While the deck is paused, nobody sees the suggestions or can vote.
+- In the Moodle App, learners can study but not suggest or vote. They open the course in a browser for that.
 
 ## Stored data
 

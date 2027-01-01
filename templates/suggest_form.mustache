@@ -21,13 +21,15 @@
     block_spacedeck_import_cards web service.
 
     Context variables required for this template:
-    * none
+    * promotevotes - Votes that bring the card into the deck, or 0 when only teachers approve.
 
     Example context (json):
-    {}
+    {"promotevotes": 3}
 }}
 <form data-region="suggest-form" novalidate>
-    <p class="small text-body-secondary">{{#str}} suggesthelp, block_spacedeck {{/str}}</p>
+    <p class="small text-body-secondary">{{!
+    }}{{#promotevotes}}{{#str}} suggesthelpvotes, block_spacedeck, {{promotevotes}} {{/str}}{{/promotevotes}}{{!
+    }}{{^promotevotes}}{{#str}} suggesthelp, block_spacedeck {{/str}}{{/promotevotes}}</p>
     <div class="mb-3">
         <label class="form-label" for="{{uniqid}}-front">{{#str}} cardfront, block_spacedeck {{/str}}</label>
         <textarea class="form-control" id="{{uniqid}}-front" name="front" rows="3" maxlength="2000" required></textarea>

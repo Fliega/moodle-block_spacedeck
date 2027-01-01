@@ -76,6 +76,39 @@ final class output_test extends \advanced_testcase {
     }
 
     /**
+     * Learners are asked for votes only where votes decide: in a deck with learner cards, on a site that counts votes.
+     *
+     * @return void
+     */
+    public function test_voting_in_widget(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $output = $PAGE->get_renderer('core');
+        $generator = $this->getDataGenerator()->get_plugin_generator('block_spacedeck');
+        $modes = [[deck::MODE_COLLABORATIVE, 3, true], [deck::MODE_COLLABORATIVE, 0, false], [deck::MODE_HYBRID, 3, false]];
+        foreach ($modes as [$mode, $votes, $expected]) {
+            set_config('promotevotes', $votes, 'block_spacedeck');
+            $course = $this->getDataGenerator()->create_course();
+            $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+            $generator->create_course_deck((int)$course->id, ['deckmode' => $mode]);
+            $generator->create_card([
+                'courseid' => $course->id,
+                'source' => deck::SOURCE_STUDENT,
+                'status' => deck::STATUS_PENDING,
+            ]);
+            $PAGE->set_url('/course/view.php', ['id' => $course->id]);
+            $this->setUser($student);
+            $widget = new block_widget((int)$course->id, (int)$student->id, deck::course_config((int)$course->id), time());
+            $data = $widget->export_for_template($output);
+            $this->assertSame($expected, $data['canvote'], "$mode with $votes votes");
+            $this->assertSame($expected ? 1 : 0, $data['tovote']);
+            $html = $output->render_from_template('block_spacedeck/block_widget', $data);
+            $this->assertSame($expected, str_contains($html, 'data-action="vote-list"'));
+            $this->assertStringContainsString('data-promotevotes="' . $data['promotevotes'] . '"', $html);
+        }
+    }
+
+    /**
      * The section filter leaves out sections that are hidden from the learner.
      *
      * @return void
@@ -269,6 +302,15 @@ final class output_test extends \advanced_testcase {
         $this->assertStringContainsString('block_spacedeck_submit_review', $result['javascript']);
         $this->assertSame('1', $result['otherdata']['available']);
         $this->assertSame((string)$course->id, $result['otherdata']['courseid']);
+        $this->assertSame('0', $result['otherdata']['suggestions']);
+
+        // The app has no page for suggestions, and says so where the deck takes them.
+        $course = $this->getDataGenerator()->create_course();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $generator->create_course_deck((int)$course->id, ['deckmode' => deck::MODE_COLLABORATIVE]);
+        $result = mobile::mobile_block_view(['contextlevel' => 'course', 'instanceid' => $course->id]);
+        $this->assertSame('1', $result['otherdata']['suggestions']);
+        $this->assertStringContainsString('mobile_suggestions', $result['templates'][0]['html']);
     }
 
     /**

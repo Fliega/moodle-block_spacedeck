@@ -9,7 +9,7 @@
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.4 (stable) |
+| Release | 1.1.0 (stable) |
 | Dependencies | None |
 
 ## Configuration
@@ -23,7 +23,7 @@
 | Target retention | 90% | Chance that a learner still remembers a card when it comes back |
 | Mastery threshold | 80% | Questions scored below this share of their marks become cards |
 | New cards a day | 10 | Most new cards a learner meets each day (0 to 100) |
-| Votes to add a learner card | 3 | Votes that bring a suggested card into the deck. With 0, teachers approve every card. |
+| Votes to add a learner card | 3 | Votes that bring a suggested card into the deck. With 0, teachers approve every card and learners are not asked for votes. |
 
 Teachers can change the deck mode, target retention, mastery threshold and new cards a day in the settings of the block,
 and set the exam date and the exam lockdown there. The [teacher guide](teacher-guide.md) describes the deck page
@@ -51,8 +51,8 @@ All functions are available to AJAX calls. Those marked with "App" are also part
 | `block_spacedeck_import_cards` | `managecards` or `submitcards` | No | Add cards from a list, CSV or Anki text, or Moodle XML; learners suggest cards |
 | `block_spacedeck_import_questions` | `managecards` | No | Turn the questions of a question bank category into cards |
 | `block_spacedeck_flag_card` | `study` | Yes | Report a card as unclear, wrong or other, with an optional note |
-| `block_spacedeck_vote_card` | `study` | Yes | Vote for a suggested card, or take the vote back |
-| `block_spacedeck_get_suggestions` | `study` | Yes | Suggested cards waiting for votes or approval; none while the deck is paused |
+| `block_spacedeck_vote_card` | `study` | Yes | Vote for a suggested card, or take the vote back; refused while the deck is paused |
+| `block_spacedeck_get_suggestions` | `study` | Yes | Up to 50 suggested cards waiting for votes or approval, those without a vote of the learner first; none while the deck is paused |
 
 ## Security and privacy
 
@@ -76,6 +76,8 @@ and the pause period move with the start date of the course.
 
 ## Known limitations
 
+- Suggesting cards and voting are not possible in the Moodle App, only in a browser.
+- The window for voting shows 50 cards at a time. Others follow when it is opened again after voting.
 - Pictures on personal cards from quiz mistakes are not copied and do not survive a restore to another site.
 - All courses use the default FSRS weights. They are not adjusted to the review history of a course.
 - Questions and rows that cannot be converted are not imported. The import lists them with the reason.

@@ -39,8 +39,9 @@ class mobile {
 
     /** @var string[] Language strings the app template uses. */
     public const STRINGS = [
-        'blocktitle', 'counter_due', 'counter_new', 'frozennotice', 'mobile_swipehint', 'nothingdue', 'rating_again',
-        'rating_easy', 'rating_good', 'rating_hard', 'reviewhere', 'sessiondone', 'showanswer', 'checkagain',
+        'blocktitle', 'counter_due', 'counter_new', 'frozennotice', 'mobile_suggestions', 'mobile_swipehint',
+        'nothingdue', 'rating_again', 'rating_easy', 'rating_good', 'rating_hard', 'reviewhere',
+        'sessiondone', 'showanswer', 'checkagain',
     ];
 
     /**
@@ -68,6 +69,7 @@ class mobile {
                 'available' => $state['available'] ? '1' : '0',
                 'frozen' => $state['frozen'] ? '1' : '0',
                 'due' => (string)$state['due'],
+                'suggestions' => $state['suggestions'] ? '1' : '0',
             ],
         ];
     }
@@ -78,10 +80,10 @@ class mobile {
      * @param int $courseid Course, or 0 for every course.
      * @param int $userid Current user.
      * @param int $now Current time.
-     * @return array{available: bool, frozen: bool, due: int}
+     * @return array{available: bool, frozen: bool, due: int, suggestions: bool}
      */
     private static function course_state(int $courseid, int $userid, int $now): array {
-        $state = ['available' => false, 'frozen' => false, 'due' => 0];
+        $state = ['available' => false, 'frozen' => false, 'due' => 0, 'suggestions' => false];
         if (!get_config('block_spacedeck', 'enabled')) {
             return $state;
         }
@@ -103,6 +105,7 @@ class mobile {
         $state['available'] = true;
         $state['frozen'] = deck::is_frozen($config, $now);
         $state['due'] = deck::due_by_course($userid, [$courseid], $now)[$courseid] ?? 0;
+        $state['suggestions'] = in_array(deck::SOURCE_STUDENT, deck::sources_for_mode($config->deckmode), true);
         return $state;
     }
 
@@ -146,6 +149,7 @@ class mobile {
             '(\'plugin.block_spacedeck.nothingdue\' | translate) }}</p>' .
             '<ion-button fill="outline" (click)="sdLoad()">' . $str('checkagain') . '</ion-button>' .
             '</div>' .
+            '<p *ngIf="CONTENT_OTHERDATA.suggestions == \'1\'"><small>' . $str('mobile_suggestions') . '</small></p>' .
             '</ng-container>' .
             '</ion-card-content></ion-card>';
     }

@@ -88,6 +88,30 @@
     border: 1px solid var(--bs-border-color, #dee2e6);
 }
 
+/* Waiting suggestions: long words wrap, wide formulas and tables scroll inside of the card. */
+.block-spacedeck .block-spacedeck-suggest {
+    column-gap: 1rem;
+}
+
+.block-spacedeck-suggestion-side {
+    overflow-x: auto;
+    overflow-wrap: anywhere;
+}
+
+.block-spacedeck-suggestion-side img,
+.block-spacedeck-suggestion-side video {
+    max-width: 100%;
+    height: auto;
+}
+
+.block-spacedeck-suggestion-side > p:last-child {
+    margin-bottom: 0;
+}
+
+.block-spacedeck-suggestion-tag:not(:last-child)::after {
+    content: ", ";
+}
+
 /* Class memory heat: level 0 is forgotten within a day, level 4 lasts more than two months. The in-between steps
    are mixed from the solid colours so the scale reads the same in light and dark mode. */
 .block-spacedeck-heat {

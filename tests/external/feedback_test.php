@@ -221,4 +221,97 @@ final class feedback_test extends \advanced_testcase {
         $this->assertTrue(deck::promote_suggestion((int)$waiting->id, time()));
         $this->assertSame(deck::STATUS_ACTIVE, $DB->get_field('block_spacedeck_cards', 'status', ['id' => $waiting->id]));
     }
+
+    /**
+     * A learner who votes while the deck is paused is told so, and nothing is counted.
+     *
+     * @return void
+     */
+    public function test_no_votes_while_paused(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course();
+        $learner = $generator->create_and_enrol($course, 'student');
+        $deckgen->create_course_deck((int)$course->id, ['deckmode' => deck::MODE_COLLABORATIVE, 'freezenow' => 1]);
+        $card = $deckgen->create_card([
+            'courseid' => $course->id,
+            'source' => deck::SOURCE_STUDENT,
+            'status' => deck::STATUS_PENDING,
+        ]);
+        $this->setUser($learner);
+        $this->assertTrue(get_suggestions::execute((int)$course->id)['frozen']);
+        try {
+            vote_card::execute((int)$card->id);
+            $this->fail('A paused deck takes no votes.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_deckpaused', $e->errorcode);
+        }
+        $this->assertSame(0, $DB->count_records('block_spacedeck_votes'));
+    }
+
+    /**
+     * In a course with more suggestions than one list holds, those without a vote of the learner come first.
+     *
+     * @return void
+     */
+    public function test_suggestions_beyond_the_list(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course();
+        $learner = $generator->create_and_enrol($course, 'student');
+        $author = $generator->create_and_enrol($course, 'student');
+        $deckgen->create_course_deck((int)$course->id, ['deckmode' => deck::MODE_COLLABORATIVE]);
+        set_config('promotevotes', 100, 'block_spacedeck');
+        $record = ['courseid' => $course->id, 'source' => deck::SOURCE_STUDENT, 'status' => deck::STATUS_PENDING];
+        $own = $deckgen->create_card($record + ['creatorid' => $learner->id, 'votes' => 9]);
+        for ($i = 1; $i <= get_suggestions::MAX_SUGGESTIONS + 1; $i++) {
+            $deckgen->create_card($record + ['creatorid' => $i % 2 ? $author->id : 0, 'fronthtml' => "Card $i"]);
+        }
+        $this->setUser($learner);
+        $list = external_api::clean_returnvalue(
+            get_suggestions::execute_returns(),
+            get_suggestions::execute((int)$course->id)
+        );
+        $this->assertFalse($list['frozen']);
+        $this->assertCount(get_suggestions::MAX_SUGGESTIONS, $list['cards']);
+        $this->assertSame(52, $list['waiting']);
+        $this->assertSame(51, $list['tovote']);
+        $this->assertNotContains((int)$own->id, array_column($list['cards'], 'id'));
+        foreach (array_slice($list['cards'], 0, 20) as $card) {
+            vote_card::execute($card['id']);
+        }
+        $list = get_suggestions::execute((int)$course->id);
+        $this->assertSame(31, $list['tovote']);
+        $this->assertSame(31, count(array_filter($list['cards'], fn(array $card): bool => !$card['voted'] && !$card['mine'])));
+        $this->assertSame([false, true], [$list['cards'][30]['voted'], $list['cards'][31]['mine'] || $list['cards'][31]['voted']]);
+    }
+
+    /**
+     * Only suggestions of others that still wait in this course are counted for a learner.
+     *
+     * @return void
+     */
+    public function test_count_awaiting_vote(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course();
+        $other = $generator->create_course();
+        $learner = $generator->create_and_enrol($course, 'student');
+        $deckgen->create_course_deck((int)$course->id, ['deckmode' => deck::MODE_COLLABORATIVE]);
+        $record = ['courseid' => $course->id, 'source' => deck::SOURCE_STUDENT];
+        $waiting = $deckgen->create_card($record + ['status' => deck::STATUS_PENDING]);
+        $deckgen->create_card($record + ['status' => deck::STATUS_PENDING, 'creatorid' => 0]);
+        $deckgen->create_card($record + ['status' => deck::STATUS_PENDING, 'creatorid' => $learner->id]);
+        $deckgen->create_card($record + ['status' => deck::STATUS_HIDDEN]);
+        $deckgen->create_card($record + ['status' => deck::STATUS_ACTIVE]);
+        $deckgen->create_card(['courseid' => $other->id, 'status' => deck::STATUS_PENDING] + $record);
+        $this->assertSame(2, deck::count_awaiting_vote((int)$course->id, (int)$learner->id));
+        $this->setUser($learner);
+        vote_card::execute((int)$waiting->id);
+        $this->assertSame(1, deck::count_awaiting_vote((int)$course->id, (int)$learner->id));
+    }
 }

@@ -2,6 +2,17 @@
 
 All notable changes to SpaceDeck are listed here.
 
+## 1.1.0
+
+- Learners can vote for the cards of classmates. *Vote on suggestions* in the block opens the waiting cards with both sides and the
+  votes so far; a vote can be taken back. The number beside it says how many cards still wait for their vote. Until now the
+  setting, the guide and the help spoke of votes, but no page took them.
+- The button is there only in decks that take learner cards, and only if the site counts votes. With *Votes to add a learner card*
+  on 0, only teachers approve, and the form for a card says so.
+- Cards the learner has not voted for come first, so that all are seen in a course with more than 50 waiting cards.
+- A paused deck takes no votes. Before, the web service still counted them.
+- The view for the Moodle App says that suggesting and voting need a browser.
+
 ## 1.0.4
 
 - After a login in another tab, a session and *Manage deck* go on with the next click. Before, every click was refused until the

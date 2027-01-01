@@ -65,7 +65,16 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-22 Compare `sd_s1` (Kiritimati) and `sd_s2` (Pago Pago). The day, and with it the number of new cards, changes at
   midnight of the own time zone.
 - [ ] TP-23 Study on the days before and after the clocks change. The streak in *Class memory* does not break. (automatic)
-- [ ] TP-24 In a course with learner cards, suggest a card. After three votes of others it is in the deck. (automatic)
+- [ ] TP-24 In a course with learner cards, suggest a card. Three classmates open *Vote on suggestions* and vote for it. The third
+  one reads that it is in the deck now, and finds it among the new cards after loading the page again. (automatic)
+- [ ] TP-26 Open *Vote on suggestions*. Vote, take the vote back and vote again. The votes of the card and the number in the block
+  follow. The own card says *Your card* and has no button. No name of an author appears. (automatic)
+- [ ] TP-27 Set DECK to *Teacher and learner cards*. `sd_s5` sees up to 50 of the waiting cards, others than the own ones first,
+  each with "p<0.05" in full. Check at 390 pixels and in dark mode: no text is cut, every button can be reached.
+- [ ] TP-28 Suggest a card with a word of 200 characters, one with a formula between `$$` and one with 2000 characters of text. All
+  can be read in the window without moving the whole page sideways. A teacher's picture in such a card stays inside of it.
+- [ ] TP-29 Use *Vote on suggestions* with the keyboard only: Tab to a card, Enter, Escape. The focus stays on the button after a
+  vote and is back in the block at the end. A screen reader says the new number of votes. (automatic, without screen reader)
 - [ ] TP-25 Fail a quiz question in DECK. The card appears after the review of the quiz shows the right answer, not before.
   (automatic)
 
@@ -83,6 +92,8 @@ Cases marked (automatic) are also covered by a unit or browser test.
   without an error. Repeat with deleting. (automatic)
 - [ ] TP-39 Course with separate groups: a learner of group A reports a card. A teacher of group B who may not see all groups reads
   the report, but not the name. (automatic)
+- [ ] TP-44 Set *Votes to add a learner card* to 0. The block has no *Vote on suggestions*, and the form for a card names only the
+  teacher. Set it to 3 again: both are back. (automatic)
 - [ ] TP-36 `sd_tutor` sees *Class memory*, but no buttons to change cards.
 
 ## Refused access
@@ -113,6 +124,15 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-70 Slow the network down. Choose the section "Week 2" and directly after it "Week 3". Only cards of "Week 3" come.
   (automatic)
 - [ ] TP-71 Open the same new card on a phone and a computer as `sd_s7`, press Good on both at the same moment. No error, one rating.
+
+- [ ] TP-72 Open *Vote on suggestions*. Hide one card and delete another as teacher, then vote for both. Each says that it is not
+  available, the other cards still work. (automatic)
+- [ ] TP-73 The same, but approve the card. The vote says that it is in the deck now.
+- [ ] TP-74 Cut the network in *Vote on suggestions* and vote, then end the session in a second tab and vote. The reason stands at
+  the card, and the vote can be repeated afterwards. (automatic)
+- [ ] TP-75 Slow the network down and press *Vote for this card* twice. One vote is counted. (automatic)
+- [ ] TP-76 Pause the deck while a learner has *Vote on suggestions* open. The next vote is refused and the cards are gone.
+  (automatic)
 
 ## Copies and deletion
 
