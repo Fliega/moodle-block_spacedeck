@@ -18,14 +18,13 @@
 
 require_once(__DIR__ . '/../../../../lib/behat/behat_base.php');
 
-use Behat\Mink\Exception\ExpectationException;
 
 /**
  * Behat steps and page names for the SpaceDeck block.
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class behat_block_spacedeck extends behat_base {
@@ -71,32 +70,17 @@ class behat_block_spacedeck extends behat_base {
     }
 
     /**
-     * Sends a dialogue with an ended session, waits for the message about it and closes the message.
+     * Another teacher changes a card while a page that shows it is open in the browser.
      *
-     * One step, because the browser tests stop at an open error message after each step.
-     *
-     * @When I press :button in the SpaceDeck dialogue and close the message about the ended session
-     * @param string $button Text of the button.
+     * @Given another teacher uses :action on the card :front of the SpaceDeck deck
+     * @param string $action One of approve, hide, show or delete.
+     * @param string $front Prompt side of the card.
      */
-    public function i_press_and_close_the_message(string $button): void {
-        $xpath = json_encode("//div[contains(@class, 'modal') and contains(@class, 'show')]//button[normalize-space() = "
-            . behat_context_helper::escape($button) . ']');
-        $this->execute_script("document.evaluate($xpath, document, null, 9, null).singleNodeValue.click();");
-        $text = '';
-        for ($i = 0; $i < 100 && $text === ''; $i++) {
-            usleep(100000);
-            $text = (string)$this->evaluate_script("(() => {
-                const message = document.querySelector('.moodle-exception-message');
-                const text = message ? message.textContent.trim() : '';
-                if (text) {
-                    message.closest('.moodle-dialogue-base').querySelector('.closebutton').click();
-                    message.closest('.moodle-dialogue-base').remove();
-                }
-                return text;
-            })()");
-        }
-        if (strpos($text, 'Web service is not available') === false) {
-            throw new ExpectationException("Another message: '$text'", $this->getSession());
-        }
+    public function another_teacher_uses(string $action, string $front): void {
+        global $DB;
+        $where = $DB->sql_compare_text('fronthtml', 255) . ' = ' . $DB->sql_compare_text(':front', 255);
+        $card = $DB->get_record_select('block_spacedeck_cards', $where, ['front' => $front], '*', MUST_EXIST);
+        $moderation = new \block_spacedeck\local\moderation((int)$card->courseid, (int)get_admin()->id);
+        $moderation->apply($action, (int)$card->id);
     }
 }

@@ -30,7 +30,7 @@ use context_course;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_spacedeck\output\block_widget
  * @covers     \block_spacedeck\output\manage_page
@@ -269,5 +269,75 @@ final class output_test extends \advanced_testcase {
         $this->assertStringContainsString('block_spacedeck_submit_review', $result['javascript']);
         $this->assertSame('1', $result['otherdata']['available']);
         $this->assertSame((string)$course->id, $result['otherdata']['courseid']);
+    }
+
+    /**
+     * A long card with a sign such as "<" is shortened at its end, not at the sign.
+     *
+     * @return void
+     */
+    public function test_long_card_in_list(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator()->get_plugin_generator('block_spacedeck');
+        $course = $this->getDataGenerator()->create_course();
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $generator->create_course_deck((int)$course->id);
+        $generator->create_card(['courseid' => $course->id, 'fronthtml' => 'With p&lt;0.05 and ' . str_repeat('many words ', 30)]);
+        $this->setUser($teacher);
+        $context = context_course::instance((int)$course->id);
+        $PAGE->set_url('/blocks/spacedeck/manage_deck.php', ['courseid' => $course->id]);
+        $config = deck::course_config((int)$course->id);
+        $page = new manage_page($context, $config, new moderation((int)$course->id, (int)$teacher->id), 'cards', 'all', 0);
+        $front = $page->export_for_template($PAGE->get_renderer('core'))['cards'][0]['front'];
+        $this->assertStringStartsWith('With p<0.05 and many words many words', $front);
+        $this->assertStringEndsWith('...', $front);
+        $this->assertLessThanOrEqual(160, \core_text::strlen($front));
+    }
+
+    /**
+     * With separate groups, a teacher of one group sees every report but only the names of the own group.
+     *
+     * @return void
+     */
+    public function test_reports_with_separate_groups(): void {
+        global $DB, $PAGE;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course(['groupmode' => SEPARATEGROUPS]);
+        $deckgen->create_course_deck((int)$course->id);
+        $card = $deckgen->create_card(['courseid' => $course->id]);
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $context = context_course::instance((int)$course->id);
+        $roleid = (int)$DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        $groups = [
+            'Ada' => $generator->create_group(['courseid' => $course->id]),
+            'Bo' => $generator->create_group(['courseid' => $course->id]),
+            'Cleo' => $generator->create_group(['courseid' => $course->id, 'participation' => 0]),
+        ];
+        foreach ($groups as $name => $group) {
+            $learner = $generator->create_and_enrol($course, 'student', ['firstname' => $name, 'lastname' => 'Lane']);
+            groups_add_member($group, $learner);
+            $DB->insert_record('block_spacedeck_flags', (object)[
+                'cardid' => $card->id, 'userid' => $learner->id, 'reason' => 'wrong', 'details' => '', 'resolved' => 0,
+                'timecreated' => time(), 'timemodified' => time(),
+            ]);
+        }
+        groups_add_member($groups['Ada'], $teacher);
+        // The group of Cleo is only for messages.
+        groups_add_member($groups['Cleo'], $teacher);
+        $names = function () use ($course, $context, $teacher, $PAGE): array {
+            $moderation = new moderation((int)$course->id, (int)$teacher->id);
+            $page = new manage_page($context, deck::course_config((int)$course->id), $moderation, 'reports', 'all', 0);
+            return array_column($page->export_for_template($PAGE->get_renderer('core'))['reports'], 'reporter');
+        };
+        $this->setUser($teacher);
+        $PAGE->set_url('/blocks/spacedeck/manage_deck.php', ['courseid' => $course->id]);
+        $this->assertEqualsCanonicalizing(['Ada Lane', 'Bo Lane', 'Cleo Lane'], $names());
+
+        assign_capability('moodle/site:accessallgroups', CAP_PROHIBIT, $roleid, $context->id, true);
+        $other = get_string('othergroup', 'block_spacedeck');
+        $this->assertEqualsCanonicalizing(['Ada Lane', $other, $other], $names());
     }
 }

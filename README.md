@@ -52,18 +52,19 @@ administration > Plugins > Install plugins*, then add the block *SpaceDeck* to a
 ## Quality
 
 <details>
-<summary>87 unit tests, 23,928 ratings, learners in six time zones. Not tried on Safari or in the Moodle App.</summary>
+<summary>99 unit tests, 23,928 ratings, learners in six time zones. Not tried on Safari or in the Moodle App.</summary>
 
 <br>
 
-| What | How much (version 1.0.3) |
+| What | How much (version 1.0.4; rows marked * are from 1.0.3) |
 |---|---|
-| Unit tests | 87 tests with 473 checks, on Moodle 5.3 with PostgreSQL and MariaDB, on Moodle 4.5 with PostgreSQL |
-| Browser tests | 21 scenarios with 325 steps in Chrome on Moodle 5.3 |
-| Data | two decks with 600 and 100 cards, 23,928 ratings, backup and two restores |
-| Time zones | learners in six time zones, from Pago Pago to Kiritimati |
-| Roles | learner, two non-editing teachers with and without a group, teacher and a person outside of the course, also with ids of other people, a wrong session key and invalid ratings |
-| Outages | cut connection, answers after 6 seconds and an ended session during a focus session |
+| Unit tests | 99 tests with 516 checks, on Moodle 4.5 and 5.3, each with PostgreSQL and MariaDB |
+| Browser tests | 24 scenarios with 375 steps in Chrome on Moodle 4.5 and 5.3 |
+| JavaScript tests | 28 tests in Node.js 22, among them lost connections, late answers and removed cards |
+| Data * | two decks with 600 and 100 cards, 23,928 ratings, backup and two restores |
+| Time zones * | learners in six time zones, from Pago Pago to Kiritimati |
+| Roles * | learner, two non-editing teachers with and without a group, teacher and a person outside of the course, also with ids of other people, a wrong session key and invalid ratings |
+| Outages * | cut connection, answers after 6 seconds and an ended session during a focus session |
 
 Not tested: Safari, screen readers and the Moodle App, although there is a view for the app. Try it on your own site first; the
 [test plan](https://github.com/Fliega/moodle-block_spacedeck/blob/main/docs/TEST_PLAN.md) has the cases.

@@ -26,14 +26,16 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use dml_write_exception;
 use invalid_parameter_exception;
+use stdClass;
 
 /**
  * Web service recording the learner's rating of a card and returning when it comes back.
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class submit_review extends external_api {
@@ -73,7 +75,7 @@ class submit_review extends external_api {
      * @throws invalid_parameter_exception When the rating is not 1 to 4.
      */
     public static function execute(int $cardid, int $rating, int $responsetimems = 0, int $reps = -1): array {
-        global $DB, $USER;
+        global $USER;
         [
             'cardid' => $cardid,
             'rating' => $rating,
@@ -96,13 +98,20 @@ class submit_review extends external_api {
         card_access::require_allowed(card_access::is_studyable($card, $userid, $config));
 
         $now = time();
-        $stored = $DB->get_record('block_spacedeck_state', ['userid' => $userid, 'cardid' => $cardid]);
+        $stored = self::stored_result($userid, $cardid);
         if ($reps >= 0 && $stored && (int)$stored->reps > $reps) {
             // The card was rated since it was shown: the reply was lost and the page sends the rating again.
             $result = $stored;
-            $result->scheduleddays = max(0, (int)$stored->nextdue - (int)$stored->lastreview) / DAYSECS;
         } else {
-            $result = review_service::record($card, $userid, $rating, $responsetimems, $now, $config);
+            try {
+                $result = review_service::record($card, $userid, $rating, $responsetimems, $now, $config);
+            } catch (dml_write_exception $e) {
+                // The phone and the computer rated a new card at the same moment. The first rating counts.
+                $result = self::stored_result($userid, $cardid);
+                if ($result === null) {
+                    throw $e;
+                }
+            }
         }
         $courseid = (int)$card->courseid;
         return [
@@ -116,6 +125,23 @@ class submit_review extends external_api {
             'lapses' => (int)$result->lapses,
             'duecount' => deck::due_by_course($userid, [$courseid], $now)[$courseid] ?? 0,
         ];
+    }
+
+    /**
+     * Memory state a learner has for a card, in the form of a new result.
+     *
+     * @param int $userid Learner.
+     * @param int $cardid Card.
+     * @return stdClass|null Null when the learner has never rated the card.
+     */
+    private static function stored_result(int $userid, int $cardid): ?stdClass {
+        global $DB;
+        $stored = $DB->get_record('block_spacedeck_state', ['userid' => $userid, 'cardid' => $cardid]);
+        if (!$stored) {
+            return null;
+        }
+        $stored->scheduleddays = max(0, (int)$stored->nextdue - (int)$stored->lastreview) / DAYSECS;
+        return $stored;
     }
 
     /**

@@ -28,7 +28,7 @@ use moodle_exception;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_spacedeck\local\moderation
  */
@@ -61,6 +61,8 @@ final class moderation_test extends \advanced_testcase {
         $this->assertInstanceOf(card_updated::class, $events[0]);
         $this->assertSame(['approved', 'hidden', 'shown'], array_map(fn($event) => $event->other['action'], $events));
 
+        // A card that a teacher has hidden is not approved by a page that still shows it as waiting.
+        $moderation->apply(moderation::ACTION_HIDE, (int)$card->id);
         $this->expectException(moodle_exception::class);
         $moderation->apply(moderation::ACTION_APPROVE, (int)$card->id);
     }
@@ -131,5 +133,32 @@ final class moderation_test extends \advanced_testcase {
         $this->assertFalse($DB->record_exists('block_spacedeck_state', ['cardid' => $card->id]));
         $this->assertFalse($DB->record_exists('block_spacedeck_flags', ['cardid' => $card->id]));
         $this->assertSame(['all' => 0, 'active' => 0, 'pending' => 0, 'hidden' => 0], $moderation->count_by_status());
+    }
+
+    /**
+     * A second click, or a second teacher, finds the work done and gets no error and no second entry in the log.
+     *
+     * @return void
+     */
+    public function test_done_already(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator()->get_plugin_generator('block_spacedeck');
+        $course = $this->getDataGenerator()->create_course();
+        $card = $generator->create_card([
+            'courseid' => $course->id, 'source' => deck::SOURCE_STUDENT, 'status' => deck::STATUS_PENDING,
+        ]);
+        $first = new moderation((int)$course->id, 2);
+        $second = new moderation((int)$course->id, 3);
+        $sink = $this->redirectEvents();
+        foreach (['approve', 'hide', 'show', 'delete'] as $action) {
+            $this->assertSame('done_' . $action, $first->apply($action, (int)$card->id));
+            $this->assertSame('done_' . $action, $second->apply($action, (int)$card->id));
+        }
+        $this->assertCount(4, $sink->get_events());
+
+        // A card of another course is still there, so its deletion is refused.
+        $foreign = $generator->create_card(['courseid' => $this->getDataGenerator()->create_course()->id]);
+        $this->expectException(moodle_exception::class);
+        $first->apply('delete', (int)$foreign->id);
     }
 }

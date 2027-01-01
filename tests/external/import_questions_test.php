@@ -34,7 +34,7 @@ use required_capability_exception;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_spacedeck\external\import_questions
  * @covers     \block_spacedeck\local\question_bank_import
@@ -220,5 +220,25 @@ final class import_questions_test extends \advanced_testcase {
         $this->expectException(moodle_exception::class);
         $this->expectExceptionMessage(get_string('error_nocategory', 'block_spacedeck'));
         $this->call((int)$othercategory->id);
+    }
+
+    /**
+     * A question that cannot become a card is named as the teacher wrote it.
+     *
+     * @return void
+     */
+    public function test_skipped_question_is_named(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $generator->get_plugin_generator('block_spacedeck')->create_course_deck((int)$course->id);
+        $questions = $generator->get_plugin_generator('core_question');
+        $context = \context_module::instance($generator->create_module('quiz', ['course' => $course->id])->cmid);
+        $category = $questions->create_question_category(['contextid' => $context->id]);
+        $questions->create_question('essay', null, ['category' => $category->id, 'name' => 'Discuss A & B with p<0.05']);
+        $result = import_questions::execute((int)$course->id, (int)$category->id);
+        $this->assertSame(0, $result['created']);
+        $this->assertStringStartsWith('Discuss A & B with p<0.05: ', $result['errors'][0]['message']);
     }
 }

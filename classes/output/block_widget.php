@@ -36,7 +36,7 @@ use stdClass;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class block_widget implements renderable, templatable {
@@ -127,7 +127,7 @@ class block_widget implements renderable, templatable {
                     ($percent >= 50 ? 'warning' : 'danger'),
             ] : null,
             'streak' => $this->streak_data([$this->courseid]),
-            'examdays' => $config->examdate > $this->now ? (int)ceil(($config->examdate - $this->now) / DAYSECS) : 0,
+            'examdays' => $config->examdate > $this->now ? insights::days_until($config->examdate, $this->now) : 0,
             'cansuggest' => in_array(deck::SOURCE_STUDENT, deck::sources_for_mode($config->deckmode), true)
                 && has_capability('block/spacedeck:submitcards', $context),
             'focus' => $this->focus_data(
@@ -270,7 +270,7 @@ class block_widget implements renderable, templatable {
         foreach ($tags as $tag) {
             $tagoptions[] = [
                 'value' => $tag,
-                'name' => format_string($tag, true, ['context' => $context, 'escape' => false]),
+                'name' => deck::plain_name($tag, $context),
             ];
         }
         return [

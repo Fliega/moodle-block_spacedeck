@@ -33,7 +33,7 @@ use moodleform;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class card_form extends moodleform {
@@ -65,7 +65,8 @@ class card_form extends moodleform {
         $mform->addRule($back, null, 'required', null, 'client');
 
         $mform->addElement('text', 'tags', get_string('cardtags', 'block_spacedeck'), ['size' => 40, 'maxlength' => 255]);
-        $mform->setType('tags', PARAM_TEXT);
+        // Raw, because PARAM_TEXT cuts "p<0.05". The importer cleans the tags.
+        $mform->setType('tags', PARAM_RAW);
         $mform->addHelpButton('tags', 'cardtags', 'block_spacedeck');
 
         $sections = [0 => get_string('nosection', 'block_spacedeck')] + array_map('s', $this->_customdata['sections']);

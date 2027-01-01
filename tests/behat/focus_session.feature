@@ -94,5 +94,21 @@ Feature: Study in a SpaceDeck focus session with the keyboard
     Given I am on the "ES1" "Course" page logged in as "student1"
     And the session of "student1" ends beside the SpaceDeck block
     When I click on "Focus session" "button" in the "SpaceDeck Mastery" "block"
-    Then I should see "Web service is not available" in the "Focus session" "dialogue"
+    Then I should see "Your login has ended." in the "Focus session" "dialogue"
     And I should see "Retry" in the "Focus session" "dialogue"
+
+  Scenario: A card that the teacher removes during the session is left out, and the session goes on
+    Given I am on the "ES1" "Course" page logged in as "student1"
+    And I click on "Focus session" "button" in the "SpaceDeck Mastery" "block"
+    And I should see "el perro" in the "Focus session" "dialogue"
+    When another teacher uses "delete" on the card "el perro" of the SpaceDeck deck
+    And I type " "
+    And I type "3"
+    Then I should see "el gato" in the "Focus session" "dialogue"
+    And I should not see "el perro" in the "Focus session" "dialogue"
+    And I type " "
+    And I type "3"
+    And I should see "la casa" in the "Focus session" "dialogue"
+    And I type " "
+    And I type "3"
+    And I should see "Cards reviewed: 2." in the "Focus session" "dialogue"

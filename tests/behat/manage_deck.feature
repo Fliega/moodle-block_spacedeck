@@ -143,5 +143,34 @@ Feature: Manage the SpaceDeck course deck
       | Prompt side | A long question |
       | Answer side | A long answer   |
     And the session of "student1" ends beside the SpaceDeck block
-    When I press "Suggest" in the SpaceDeck dialogue and close the message about the ended session
-    Then the field "Prompt side" in the "Suggest a card" "dialogue" matches value "A long question"
+    When I click on "Suggest" "button" in the "Suggest a card" "dialogue"
+    Then I should see "Your login has ended." in the "Suggest a card" "dialogue"
+    And the field "Prompt side" in the "Suggest a card" "dialogue" matches value "A long question"
+
+  Scenario: After a long break a teacher logs in and is back at the form of the same card
+    Given the following "users" exist:
+      | username          | password          | firstname | lastname  |
+      | marybrindlewood   | marybrindlewood   | Mary      | Brindle   |
+    And the following "course enrolments" exist:
+      | user            | course | role           |
+      | marybrindlewood | HIS1   | editingteacher |
+    And I am on the "HIS1" "block_spacedeck > Manage deck" page logged in as "marybrindlewood"
+    And I click on "Edit" "link" in the "Battle of Hastings?" "table_row"
+    And I set the field "Tags" to "Too late"
+    When the session of "marybrindlewood" ends beside the SpaceDeck block
+    And I press "Save changes"
+    And I set the field "Username" to "marybrindlewood"
+    And I set the field "Password" to "marybrindlewood"
+    And I press "Log in"
+    Then the field "Answer side" matches value "1066"
+    And the field "Tags" matches value ""
+    And I set the field "Tags" to "p<0.05, A & B"
+    And I press "Save changes"
+    And I should see "p<0.05" in the "Battle of Hastings?" "table_row"
+    And I should see "A & B" in the "Battle of Hastings?" "table_row"
+
+  Scenario: Approving a card that another teacher has just approved is no error
+    Given I am on the "HIS1" "block_spacedeck > Manage deck" page logged in as "teacher1"
+    When another teacher uses "approve" on the card "Fall of the Berlin Wall?" of the SpaceDeck deck
+    And I click on "Approve" "button" in the "Fall of the Berlin Wall?" "table_row"
+    Then I should see "Card approved. It is now part of the course deck."

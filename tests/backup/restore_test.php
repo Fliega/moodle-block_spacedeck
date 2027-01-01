@@ -38,7 +38,7 @@ require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \backup_spacedeck_block_structure_step
  * @covers     \restore_spacedeck_block_structure_step
@@ -49,9 +49,10 @@ final class restore_test extends \advanced_testcase {
      *
      * @param \stdClass $course Course to copy.
      * @param bool $users Whether to include user data.
+     * @param string[] $changes Replacements in the file of the deck, keyed by pattern.
      * @return int New course id.
      */
-    private function backup_and_restore(\stdClass $course, bool $users): int {
+    private function backup_and_restore(\stdClass $course, bool $users, array $changes = []): int {
         global $CFG, $USER;
         $bc = new backup_controller(
             backup::TYPE_1COURSE,
@@ -67,6 +68,11 @@ final class restore_test extends \advanced_testcase {
         $folder = 'spacedeck-' . ($users ? 'users' : 'nousers');
         $file->extract_to_pathname(get_file_packer('application/vnd.moodle.backup'), $CFG->tempdir . '/backup/' . $folder);
         $bc->destroy();
+        foreach (glob("$CFG->tempdir/backup/$folder/course/blocks/spacedeck_*/spacedeck.xml") as $path) {
+            $changed = preg_replace(array_keys($changes), array_values($changes), file_get_contents($path), -1, $count);
+            $this->assertGreaterThanOrEqual(count($changes), $count);
+            file_put_contents($path, $changed);
+        }
 
         $newcourseid = restore_dbops::create_new_course(
             $course->fullname,
@@ -195,5 +201,37 @@ final class restore_test extends \advanced_testcase {
         [$insql, $params] = $DB->get_in_or_equal(array_keys($cards));
         $this->assertSame(0, $DB->count_records_select('block_spacedeck_state', "cardid $insql", $params));
         $this->assertSame(0, $DB->count_records_select('block_spacedeck_flags', "cardid $insql", $params));
+    }
+
+    /**
+     * A backup file that was changed by hand brings in no impossible values and no quiz card for everybody.
+     *
+     * @return void
+     */
+    public function test_restore_of_impossible_values(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$course] = $this->build_course();
+        $newcourseid = $this->backup_and_restore($course, true, [
+            '~<ownerid>\d+</ownerid>~' => '<ownerid>$@NULL@$</ownerid>',
+            '~<status>pending</status>~' => '<status>published</status>',
+            '~<fronthtmlformat>1</fronthtmlformat>~' => '<fronthtmlformat>77</fronthtmlformat>',
+            '~<difficulty>[^<]+</difficulty>~' => '<difficulty>-4</difficulty>',
+            '~<stability>[^<]+</stability>~' => '<stability>99999999999999</stability>',
+            '~<rating>3</rating>~' => '<rating>9</rating>',
+            '~<reason>unclear</reason>~' => '<reason>nonsense</reason>',
+        ]);
+
+        $cards = $DB->get_records('block_spacedeck_cards', ['courseid' => $newcourseid]);
+        $this->assertCount(3, $cards);
+        $this->assertNotContains(deck::SOURCE_QUIZ, array_column($cards, 'source'));
+        $this->assertEqualsCanonicalizing(['active', 'active', 'hidden'], array_column($cards, 'status'));
+        $this->assertEquals([FORMAT_HTML], array_values(array_unique(array_column($cards, 'fronthtmlformat'))));
+        [$insql, $params] = $DB->get_in_or_equal(array_keys($cards));
+        $state = $DB->get_record_select('block_spacedeck_state', "cardid $insql", $params, '*', MUST_EXIST);
+        $this->assertEquals([1, 36500], [(float)$state->difficulty, (float)$state->stability]);
+        $this->assertSame(0, $DB->count_records('block_spacedeck_logs', ['courseid' => $newcourseid]));
+        $this->assertSame('other', $DB->get_field_select('block_spacedeck_flags', 'reason', "cardid $insql", $params));
     }
 }

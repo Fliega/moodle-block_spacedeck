@@ -29,7 +29,7 @@ use core_external\external_api;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_spacedeck\external\submit_review
  * @covers     \block_spacedeck\local\card_access
@@ -142,5 +142,64 @@ final class submit_review_test extends \advanced_testcase {
         $this->setUser($learner);
         $this->expectException(\invalid_parameter_exception::class);
         submit_review::execute((int)$card->id, 5);
+    }
+
+    /**
+     * The phone and the computer rate a new card at the same moment: one rating counts, and nobody sees a database error.
+     *
+     * @return void
+     */
+    public function test_rated_on_two_devices_at_once(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->preventResetByRollback();
+        $generator = $this->getDataGenerator();
+        $deckgen = $generator->get_plugin_generator('block_spacedeck');
+        $course = $generator->create_course();
+        $learner = $generator->create_and_enrol($course, 'student');
+        $deckgen->create_course_deck((int)$course->id);
+        $card = $deckgen->create_card(['courseid' => $course->id]);
+        $this->setUser($learner);
+        $first = submit_review::execute((int)$card->id, 4, 0, 0);
+
+        // Both requests looked for the memory state before either had stored it.
+        $real = $DB;
+        $DB = new class ($real) {
+            /** @var int Times the state is not found. */
+            private int $blind = 2;
+
+            /**
+             * Wrap the database.
+             *
+             * @param \moodle_database $real Database of the test.
+             */
+            public function __construct(
+                /** @var \moodle_database Database of the test. */
+                private \moodle_database $real
+            ) {
+            }
+
+            /**
+             * Pass every call on, but miss the memory state the first times.
+             *
+             * @param string $name Method.
+             * @param array $args Arguments.
+             * @return mixed
+             */
+            public function __call(string $name, array $args) {
+                if ($name === 'get_record' && $args[0] === 'block_spacedeck_state' && $this->blind-- > 0) {
+                    return false;
+                }
+                return $this->real->$name(...$args);
+            }
+        };
+        try {
+            $second = submit_review::execute((int)$card->id, 1, 0, 0);
+        } finally {
+            $DB = $real;
+        }
+        $this->assertSame($first['nextdue'], $second['nextdue']);
+        $this->assertSame(1, $second['reps']);
+        $this->assertSame(1, $DB->count_records('block_spacedeck_logs', ['cardid' => $card->id]));
     }
 }

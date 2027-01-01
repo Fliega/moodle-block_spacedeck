@@ -33,6 +33,12 @@ vendor/bin/phpunit --testsuite block_spacedeck_testsuite
 php admin/tool/behat/cli/run.php --tags=@block_spacedeck
 ```
 
+The JavaScript tests need only Node 22.15 or later, no Moodle and no browser. Run them in the folder of the plugin:
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
 The [test plan](docs/TEST_PLAN.md) lists the cases to try by hand and the script that creates the test data. A fix or a new
 feature adds or changes a case there.
 

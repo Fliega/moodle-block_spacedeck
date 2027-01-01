@@ -18,6 +18,7 @@ namespace block_spacedeck\local;
 
 use block_spacedeck\scheduler\fsrs_engine;
 use cache;
+use context;
 use context_course;
 use stdClass;
 
@@ -29,7 +30,7 @@ use stdClass;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class deck {
@@ -207,6 +208,35 @@ class deck {
      */
     public static function split_tags(string $tags): array {
         return array_values(array_filter(array_map('trim', explode(',', $tags)), fn(string $tag): bool => $tag !== ''));
+    }
+
+    /**
+     * A tag or a name of a question as plain text, for places that escape it themselves.
+     *
+     * Names in several languages go through the filters. Others stay as they are, because format_string() would cut a text
+     * such as "p<0.05" at the sign.
+     *
+     * @param string $name Text as stored.
+     * @param context $context Context for the filters.
+     * @return string
+     */
+    public static function plain_name(string $name, context $context): string {
+        if (!preg_match('~<(span|lang)\b[^>]*\blang=|\{mlang~i', $name)) {
+            return $name;
+        }
+        $text = format_string($name, true, ['context' => $context, 'escape' => false]);
+        return html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    /**
+     * Shorten plain text. Unlike shorten_text() it does not take the rest of the text after a "<" for a tag.
+     *
+     * @param string $text Plain text.
+     * @param int $length Most characters.
+     * @return string
+     */
+    public static function shorten(string $text, int $length): string {
+        return \core_text::strlen($text) <= $length ? $text : rtrim(\core_text::substr($text, 0, $length - 3)) . '...';
     }
 
     /**

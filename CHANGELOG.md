@@ -2,6 +2,25 @@
 
 All notable changes to SpaceDeck are listed here.
 
+## 1.0.4
+
+- After a login in another tab, a session and *Manage deck* go on with the next click. Before, every click was refused until the
+  page was loaded again. An ended login, a lost connection and a silent server are explained in plain words.
+- A teacher whose login has ended while a card was being edited is back at the form of this card after the login. Before, an error
+  about a missing course appeared.
+- A card that the teacher has hidden or deleted is left out of a running session. It stopped there before.
+- Changing the section or tag during a rating no longer skips a card, and a slow reply for an earlier choice no longer replaces
+  the cards of the last one.
+- A double click opens one form for a suggestion, not two. Notes of a report stay when they cannot be sent.
+- Two ratings of the same new card from two devices at the same moment no longer end with a database error.
+- Import files saved by Excel or older editors (UTF-16, Windows) keep their umlauts and accents.
+- Tags, long cards in lists and names of questions keep everything after a "<", as in "p<0.05".
+- Approving, hiding or deleting a card that a colleague has already approved, hidden or deleted is no error any more.
+- The days until the exam are right when the clocks change before it.
+- With separate groups, teachers no longer see who reported a card in a group that is not theirs.
+- The privacy export includes the tags of suggested cards, and the privacy information names the state of a report.
+- Cards from a damaged or edited backup are limited to values the plugin can show.
+
 ## 1.0.3
 
 - Imported cards and questions keep texts such as "p<0.05". Everything after the "<" was cut, or the import ended with an

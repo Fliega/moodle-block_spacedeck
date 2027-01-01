@@ -19,7 +19,7 @@
  *
  * @module     block_spacedeck/deck_player
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -31,7 +31,7 @@ import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {add as addToast} from 'core/toast';
 import {getString, getStrings} from 'core/str';
-import {request} from 'block_spacedeck/request';
+import {clear, prepare, request, tell} from 'block_spacedeck/request';
 import {notifyFilterContentUpdated} from 'core_filters/events';
 
 /** @type {string} Event fired on the widget root after each rating. */
@@ -43,6 +43,29 @@ const STRING_KEYS = [
     'cardsleft', 'sessionsummary', 'flagsent', 'cardshown', 'answershown', 'frozennotice', 'checkagain',
     'continueinfocus', 'sessionempty', 'retry',
 ];
+
+/** @type {boolean} Whether a dialogue is about to appear. */
+let opening = false;
+
+/**
+ * Open a dialogue once. It takes a moment to appear, and a second click meanwhile must not open another one.
+ *
+ * @param {Function} open Opens the dialogue and returns a promise.
+ * @returns {Promise<void>}
+ */
+const openOnce = async(open) => {
+    if (opening) {
+        return;
+    }
+    opening = true;
+    try {
+        await open();
+    } catch (error) {
+        Notification.exception(error);
+    } finally {
+        opening = false;
+    }
+};
 
 /** @type {Promise<Object<string, string>>|null} Loaded strings, keyed like STRING_KEYS. */
 let stringsPromise = null;
@@ -145,6 +168,8 @@ class Player {
         this.again = 0;
         this.flipped = false;
         this.busy = false;
+        // Number of the latest load. A reply that belongs to an earlier one, for example to the filter before, is ignored.
+        this.turn = 0;
         this.shownat = 0;
         this.regions = {};
         ['loading', 'card-area', 'meta', 'progress', 'card', 'front', 'back', 'ratings', 'flag-form', 'done',
@@ -176,7 +201,7 @@ class Player {
             } else if (action === 'reload') {
                 this.load();
             } else if (action === 'continue-focus') {
-                openFocus(this.widget);
+                openOnce(() => openFocus(this.widget));
             } else {
                 return;
             }
@@ -206,6 +231,7 @@ class Player {
      */
     async load() {
         const pending = new Pending('block_spacedeck/deck_player:load');
+        const turn = ++this.turn;
         this.showOnly('loading');
         try {
             const [strings, response] = await Promise.all([
@@ -220,6 +246,9 @@ class Player {
                     tag: this.tag,
                 }),
             ]);
+            if (turn !== this.turn) {
+                return;
+            }
             this.cards = response.cards;
             this.index = 0;
             this.remaining = response.duecount + response.newcount;
@@ -232,7 +261,9 @@ class Player {
                 this.finish();
             }
         } catch (error) {
-            this.failed(error);
+            if (turn === this.turn) {
+                this.failed(error);
+            }
         } finally {
             pending.resolve();
         }
@@ -265,6 +296,7 @@ class Player {
     show() {
         const card = this.cards[this.index];
         this.flipped = false;
+        clear(this.regions['card-area']);
         this.regions.card.classList.remove('is-flipped');
         this.regions.front.innerHTML = card.fronthtml;
         this.regions.back.innerHTML = card.backhtml;
@@ -340,6 +372,7 @@ class Player {
             return;
         }
         this.busy = true;
+        const turn = this.turn;
         const pending = new Pending('block_spacedeck/deck_player:rate');
         const buttons = this.root.querySelectorAll('[data-action="rate"]');
         buttons.forEach((button) => {
@@ -359,15 +392,39 @@ class Player {
             this.widget.dispatchEvent(new CustomEvent(REVIEWED_EVENT, {
                 detail: {cardid: card.id, isnew: card.isnew, duecount: result.duecount},
             }));
-            this.next();
+            // A new filter may have brought other cards in the meantime. None of them may be skipped.
+            if (turn === this.turn) {
+                this.next();
+            }
         } catch (error) {
             buttons.forEach((button) => {
                 button.disabled = false;
             });
-            Notification.exception(error);
+            if (turn === this.turn) {
+                this.rateFailed(error);
+            }
         } finally {
             this.busy = false;
             pending.resolve();
+        }
+    }
+
+    /**
+     * Go on after a rating that was not stored.
+     *
+     * A card that the teacher has removed in the meantime can never be rated, so the session leaves it out. A deck that is
+     * paused now says so. In every other case the card stays and can be rated again.
+     *
+     * @param {Error} error
+     */
+    rateFailed(error) {
+        if (error.errorcode === 'error_cardnotfound') {
+            addToast(error.message, {type: 'warning'});
+            this.next();
+        } else if (error.errorcode === 'error_deckpaused') {
+            this.load();
+        } else {
+            tell(this.regions['card-area'], error);
         }
     }
 
@@ -428,6 +485,7 @@ class Player {
     toggleFlag(visible) {
         const form = this.regions['flag-form'];
         form.hidden = !visible;
+        clear(form);
         if (visible) {
             form.querySelector('select').focus();
         } else {
@@ -457,10 +515,14 @@ class Player {
                 reason: form.elements.reason.value,
                 details: form.elements.details.value,
             });
-            this.toggleFlag(false);
+            clear(form);
+            if (card === this.cards[this.index]) {
+                // On the next card the form may hold another report by now.
+                this.toggleFlag(false);
+            }
             addToast(this.strings.flagsent);
         } catch (error) {
-            Notification.exception(error);
+            tell(form, error);
         } finally {
             delete form.dataset.busy;
             pending.resolve();
@@ -531,7 +593,7 @@ const openFocus = async(widget) => {
         modal.getRoot()[0].addEventListener('keydown', (event) => player.handleKey(event));
         modal.getRoot().on(ModalEvents.hidden, () => widget.querySelector('[data-action="focus"]')?.focus());
         modal.show();
-        await player.load();
+        player.load();
     } catch (error) {
         Notification.exception(error);
     } finally {
@@ -568,6 +630,9 @@ const openSuggest = async(courseid) => {
     modal.getRoot().on(ModalEvents.save, async(event) => {
         event.preventDefault();
         const form = modal.getBody()[0].querySelector('form');
+        if (!form) {
+            return;
+        }
         const front = form.elements.front;
         const back = form.elements.back;
         front.classList.toggle('is-invalid', front.value.trim() === '');
@@ -581,6 +646,7 @@ const openSuggest = async(courseid) => {
             return;
         }
         save.disabled = true;
+        clear(form);
         const pending = new Pending('block_spacedeck/deck_player:suggest');
         try {
             const result = await request('block_spacedeck_import_cards', {
@@ -593,13 +659,13 @@ const openSuggest = async(courseid) => {
                 }],
             });
             if (result.errors.length) {
-                Notification.alert(getString('suggestcard', 'block_spacedeck'), result.errors[0].message);
+                tell(form, result.errors[0]);
                 return;
             }
             modal.destroy();
             addToast(await getString('suggestsent', 'block_spacedeck'));
         } catch (error) {
-            Notification.exception(error);
+            tell(form, error);
         } finally {
             save.disabled = false;
             pending.resolve();
@@ -633,6 +699,7 @@ export const init = (rootid) => {
     widget.dataset.initialised = '1';
     const courseid = parseInt(widget.dataset.courseid, 10) || 0;
     let inline = null;
+    prepare();
 
     widget.addEventListener('click', (event) => {
         const button = event.target.closest('[data-action]');
@@ -650,10 +717,10 @@ export const init = (rootid) => {
             inline.load();
         } else if (button.dataset.action === 'focus') {
             event.preventDefault();
-            openFocus(widget);
+            openOnce(() => openFocus(widget));
         } else if (button.dataset.action === 'suggest') {
             event.preventDefault();
-            openSuggest(courseid);
+            openOnce(() => openSuggest(courseid));
         }
     });
 

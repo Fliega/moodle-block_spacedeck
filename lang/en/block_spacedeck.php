@@ -19,7 +19,7 @@
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -116,11 +116,14 @@ $string['error_importtoolong'] = 'A side of the card is longer than {$a} charact
 $string['error_importtoomany'] = 'Too many cards at once. Send at most {$a}.';
 $string['error_newperday'] = 'Enter a number from 0 to {$a}.';
 $string['error_nocategory'] = 'This question category is not available to you in this course.';
+$string['error_noconnection'] = 'The server could not be reached. Check your connection and try again. This page keeps what you have entered.';
 $string['error_nodeck'] = 'This course has no SpaceDeck block, so it has no deck yet.';
 $string['error_nosuggestions'] = 'This deck does not take cards from learners.';
 $string['error_ownvote'] = 'You cannot vote for your own card.';
 $string['error_questionnoanswer'] = '{$a}: this question has no right answer a card can show.';
 $string['error_questiontype'] = '{$a->name}: questions of type {$a->type} cannot become cards.';
+$string['error_sessionended'] = 'Your login has ended. Log in again in another tab, then try again here. This page keeps what you have entered.';
+$string['error_timeout'] = 'The server did not answer in time. Try again in a moment. This page keeps what you have entered.';
 $string['error_toomanywaiting'] = 'Too many of your cards are waiting for approval. At most {$a} can wait at a time, so try again once your teacher has looked at them.';
 $string['error_unknownaction'] = 'Unknown action.';
 $string['error_wrongstatus'] = 'This action does not apply to the card in its current state. Reload the page and try again.';
@@ -203,6 +206,7 @@ $string['nosection'] = 'None';
 $string['nothingdue'] = 'You are up to date. New cards appear here after quizzes and when your teacher adds them.';
 $string['nothingduedashboard'] = 'Nothing to review today.';
 $string['openreports'] = 'Open reports: {$a}';
+$string['othergroup'] = 'A learner of another group';
 $string['pendinghelp'] = 'Learner suggestions wait here until you approve them.';
 $string['pendinghelpvotes'] = 'Learner suggestions wait here until you approve them, or until {$a} classmates vote for them.';
 $string['personalcard'] = 'personal quiz card';
@@ -216,11 +220,13 @@ $string['privacy:metadata:block_spacedeck_cards:fronthtml'] = 'The prompt side o
 $string['privacy:metadata:block_spacedeck_cards:ownerid'] = 'The learner a card built from a quiz mistake belongs to.';
 $string['privacy:metadata:block_spacedeck_cards:source'] = 'Where the card came from: teacher, quiz mistake or learner suggestion.';
 $string['privacy:metadata:block_spacedeck_cards:status'] = 'Whether the card is active, waiting or hidden.';
+$string['privacy:metadata:block_spacedeck_cards:tags'] = 'The tags of the card.';
 $string['privacy:metadata:block_spacedeck_cards:timecreated'] = 'When the card was created.';
 $string['privacy:metadata:block_spacedeck_flags'] = 'Problems learners report on a card.';
 $string['privacy:metadata:block_spacedeck_flags:cardid'] = 'The card reported.';
 $string['privacy:metadata:block_spacedeck_flags:details'] = 'The note the learner added.';
 $string['privacy:metadata:block_spacedeck_flags:reason'] = 'The kind of problem.';
+$string['privacy:metadata:block_spacedeck_flags:resolved'] = 'Whether a teacher has closed the report.';
 $string['privacy:metadata:block_spacedeck_flags:timecreated'] = 'When the problem was reported.';
 $string['privacy:metadata:block_spacedeck_flags:userid'] = 'The learner who reported the problem.';
 $string['privacy:metadata:block_spacedeck_logs'] = 'One row for each rating a learner gives a card.';
@@ -290,7 +296,7 @@ $string['spacedeck:viewanalytics'] = 'View the class memory report';
 $string['status_active'] = 'In the deck';
 $string['status_hidden'] = 'Hidden';
 $string['status_pending'] = 'Waiting';
-$string['streak'] = 'Study streak: {$a} days';
+$string['streak'] = 'Study streak in days: {$a}';
 $string['studyonly'] = 'Study only';
 $string['studytag'] = 'Tag';
 $string['suggestcard'] = 'Suggest a card';

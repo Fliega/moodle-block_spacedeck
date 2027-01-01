@@ -38,7 +38,7 @@ use stdClass;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements
@@ -53,13 +53,13 @@ class provider implements
      */
     public static function get_metadata(collection $collection): collection {
         $tables = [
-            'block_spacedeck_cards' => ['courseid', 'source', 'ownerid', 'creatorid', 'fronthtml', 'backhtml', 'status',
+            'block_spacedeck_cards' => ['courseid', 'source', 'ownerid', 'creatorid', 'fronthtml', 'backhtml', 'tags', 'status',
                 'timecreated'],
             'block_spacedeck_state' => ['userid', 'cardid', 'difficulty', 'stability', 'retrievability', 'reps', 'lapses',
                 'state', 'lastreview', 'nextdue'],
             'block_spacedeck_logs' => ['userid', 'cardid', 'courseid', 'rating', 'responsetimems', 'timecreated'],
             'block_spacedeck_votes' => ['userid', 'cardid', 'timecreated'],
-            'block_spacedeck_flags' => ['userid', 'cardid', 'reason', 'details', 'timecreated'],
+            'block_spacedeck_flags' => ['userid', 'cardid', 'reason', 'details', 'resolved', 'timecreated'],
         ];
         foreach ($tables as $table => $fields) {
             $described = [];
@@ -249,6 +249,7 @@ class provider implements
                 'status' => $card->status,
                 'front' => $sides[card_files::AREA_FRONT],
                 'back' => $sides[card_files::AREA_BACK],
+                'tags' => (string)$card->tags,
                 'personal' => transform::yesno((int)$card->ownerid === $userid),
                 'timecreated' => transform::datetime((int)$card->timecreated),
             ];
@@ -321,6 +322,6 @@ class provider implements
      * @return string
      */
     private static function card_label(stdClass $row): string {
-        return shorten_text(trim(html_to_text((string)$row->cardfront, 0, false)), 100);
+        return deck::shorten(trim(html_to_text((string)$row->cardfront, 0, false)), 100);
     }
 }

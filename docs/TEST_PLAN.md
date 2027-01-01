@@ -35,6 +35,7 @@ The script takes about half a minute. Delete the two courses and the people `sd_
 |---|---|---|
 | Unit tests | `vendor/bin/phpunit --testsuite block_spacedeck_testsuite` | no failures |
 | One test | `vendor/bin/phpunit --filter test_less_than_sign_without_space` | no failures |
+| JavaScript tests | `node --test 'tests/js/*.test.mjs'` in the plugin, Node 22.15 or later | no failures |
 | Browser tests | `php admin/tool/behat/cli/run.php --tags=@block_spacedeck` | all scenarios pass |
 | Style | `moodle-plugin-ci phpcs --max-warnings 0 blocks/spacedeck` | no output |
 | JavaScript and styles | `npx grunt amd stylelint` in the plugin | no changes in `amd/build` |
@@ -76,6 +77,12 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-33 Turn a category of the question bank into cards twice. The second run adds none. (automatic)
 - [ ] TP-34 Import a Moodle XML file with "p<0.05" in a question. (automatic)
 - [ ] TP-35 Switch on the exam lockdown. Learners see that their progress is safe and get no cards. (automatic)
+- [ ] TP-37 Save a list with "Zellwände; größer" in Excel as "Unicode text" and as "CSV", import both. The umlauts are right.
+  (automatic)
+- [ ] TP-38 Open *Waiting* in two windows. Approve a card in the first, then approve it in the second. The second says it is done,
+  without an error. Repeat with deleting. (automatic)
+- [ ] TP-39 Course with separate groups: a learner of group A reports a card. A teacher of group B who may not see all groups reads
+  the report, but not the name. (automatic)
 - [ ] TP-36 `sd_tutor` sees *Class memory*, but no buttons to change cards.
 
 ## Refused access
@@ -98,7 +105,14 @@ Cases marked (automatic) are also covered by a unit or browser test.
   rating. (automatic)
 - [ ] TP-57 Import the same 500 lines twice within an hour. The second run adds none and names the rows. (automatic)
 - [ ] TP-53 Hide a card while a learner has it open. Rating it says that the card is not available, the session goes on.
-- [ ] TP-54 Remove the block from the course and add it again. Cards and progress are still there.
+- [ ] TP-54 Remove the block from a copy of DECK and add it again. Moodle asks first. The deck is empty, because cards, ratings and
+  reports belong to the block.
+- [ ] TP-58 Open a session as `sd_s5` and log out in a second tab. Rate a card: the page says that the login has ended and the card
+  stays. Log in again as `sd_s5` in the second tab, come back and rate it: it counts. (automatic)
+- [ ] TP-59 The same, but log in as `sd_s6` in the second tab. Nothing is rated, neither for `sd_s5` nor for `sd_s6`. (automatic)
+- [ ] TP-70 Slow the network down. Choose the section "Week 2" and directly after it "Week 3". Only cards of "Week 3" come.
+  (automatic)
+- [ ] TP-71 Open the same new card on a phone and a computer as `sd_s7`, press Good on both at the same moment. No error, one rating.
 
 ## Copies and deletion
 

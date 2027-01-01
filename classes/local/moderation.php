@@ -33,7 +33,7 @@ use stdClass;
  *
  * @package    block_spacedeck
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class moderation {
@@ -104,7 +104,21 @@ class moderation {
      * @throws moodle_exception When the action is unknown or does not apply to the card.
      */
     public function apply(string $action, int $cardid): string {
+        global $DB;
+        if ($action === self::ACTION_DELETE && !$DB->record_exists('block_spacedeck_cards', ['id' => $cardid])) {
+            // A second click, or another teacher was quicker. The card is gone, as asked for.
+            return 'done_delete';
+        }
         $card = $this->get_card($cardid);
+        $wanted = [
+            self::ACTION_APPROVE => deck::STATUS_ACTIVE,
+            self::ACTION_SHOW => deck::STATUS_ACTIVE,
+            self::ACTION_HIDE => deck::STATUS_HIDDEN,
+        ];
+        if (isset($wanted[$action]) && $card->status === $wanted[$action]) {
+            // Done already, by a double click or by another teacher.
+            return 'done_' . $action;
+        }
         switch ($action) {
             case self::ACTION_APPROVE:
                 $this->require_status($card, [deck::STATUS_PENDING]);
