@@ -1,3 +1,9 @@
+/**
+ * @package    block_spacedeck
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 /* SpaceDeck block. Colours come from Bootstrap tokens so light and dark themes both work. */
 
 .block-spacedeck .block-spacedeck-counters .col {

@@ -2,6 +2,10 @@
 
 All notable changes to SpaceDeck are listed here.
 
+## 1.1.1
+
+- Every template and stylesheet names its copyright holder and licence, as Moodle asks for. Nothing changes in use.
+
 ## 1.1.0
 
 - Learners can vote for the cards of classmates. *Vote on suggestions* in the block opens the waiting cards with both sides and the
